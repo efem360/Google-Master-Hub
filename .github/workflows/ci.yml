@@ -1,4 +1,4 @@
-name: Google Master Hub Dev.1 verification
+name: Google Master Hub native verification
 on:
   push:
     branches: [main]
@@ -30,7 +30,7 @@ jobs:
       - name: Upload tested Chromium and built Firefox package
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: google-master-hub-0.1.0-dev1
+          name: gmh-native-packages-${{ github.sha }}
           path: |
             dist/*.zip
             dist/SHA256SUMS
@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          name: google-master-hub-0.1.0-dev1
+          name: gmh-native-packages-${{ github.sha }}
           path: exact
       - name: Verify exact package checksum and native Firefox
         env:
@@ -62,7 +62,9 @@ jobs:
           EXPECT_LOCALIZED: "1"
         run: |
           (cd exact && sha256sum -c SHA256SUMS)
-          export FIREFOX_PACKAGE_SHA="$(grep 'firefox.zip$' exact/SHA256SUMS | awk '{print $1}')"
+          version="$(node -p "require('./package.json').version")"
+          export FIREFOX_PACKAGE_SHA="$(awk -v file="google-master-hub-${version}-firefox.zip" '$2==file {print $1}' exact/SHA256SUMS)"
+          test -n "$FIREFOX_PACKAGE_SHA"
           python -m venv "$RUNNER_TEMP/gmh-selenium"
           "$RUNNER_TEMP/gmh-selenium/bin/pip" install --disable-pip-version-check selenium==4.55.0
           "$RUNNER_TEMP/gmh-selenium/bin/python" tests/native-firefox.py
@@ -70,6 +72,67 @@ jobs:
         if: always()
         with:
           name: gmh-native-localized-firefox-evidence
+          path: native-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+  edge-native:
+    needs: validate
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: gmh-native-packages-${{ github.sha }}
+          path: exact
+      - name: Verify exact CI Chromium ZIP and pack a test-only CRX
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          if ((git rev-parse HEAD) -ne $env:SOURCE_SHA) { throw 'Candidate mismatch' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $name = "google-master-hub-$version-chrome.zip"
+          $lines = @(Get-Content exact/SHA256SUMS | Where-Object { $_.EndsWith("  $name") })
+          if ($lines.Count -ne 1) { throw 'Exact Chromium checksum missing' }
+          $digest = ($lines[0] -split '\s+',2)[0]
+          if ($digest -notmatch '^[a-f0-9]{64}$') { throw 'Invalid checksum' }
+          $zip = Join-Path exact $name
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $digest) { throw 'Chromium package checksum mismatch' }
+          "CHROME_PACKAGE_SHA=$digest" >> $env:GITHUB_ENV
+          $chrome = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+          $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+          $edgeDriver = Get-Command msedgedriver -ErrorAction SilentlyContinue
+          if (!$edgeDriver -and $env:EDGEWEBDRIVER) {
+            $driver = Join-Path $env:EDGEWEBDRIVER 'msedgedriver.exe'
+            if (!(Test-Path $driver)) { throw 'EdgeDriver absent' }
+            "EDGEDRIVER_BINARY=$driver" >> $env:GITHUB_ENV
+          } elseif (!$edgeDriver) { throw 'EdgeDriver absent' }
+          if (!(Test-Path $chrome) -or !(Test-Path $edge)) { throw 'Native browser binary absent' }
+          "EDGE_BINARY=$edge" >> $env:GITHUB_ENV
+          Expand-Archive -LiteralPath $zip -DestinationPath exact/edge-candidate
+          $ext = (Resolve-Path exact/edge-candidate).Path
+          try {
+            $proc = Start-Process -FilePath $chrome -ArgumentList ('--pack-extension="'+$ext+'"') -Wait -PassThru
+            if ($proc.ExitCode -ne 0 -or !(Test-Path "$ext.crx")) { throw 'Official test pack command failed' }
+          } finally {
+            if (Test-Path "$ext.pem") { Remove-Item "$ext.pem" -Force }
+          }
+      - name: Native Edge controlled extension, no account or store mutation
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python -m venv "$env:RUNNER_TEMP\gmh-edge"
+          & "$env:RUNNER_TEMP\gmh-edge\Scripts\pip.exe" install --disable-pip-version-check selenium==4.55.0 playwright==1.66.1
+          & "$env:RUNNER_TEMP\gmh-edge\Scripts\python.exe" tests/native-edge.py
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: gmh-native-edge-evidence-${{ github.sha }}
           path: native-evidence/
           if-no-files-found: warn
           retention-days: 14

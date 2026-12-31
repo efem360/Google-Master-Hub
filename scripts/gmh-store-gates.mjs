@@ -18,7 +18,7 @@ export function releaseGate({env,event,head,main,receipt,target,now=Date.now()})
   need(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY===PROJECT&&env.GITHUB_EVENT_NAME==='release'&&env.GITHUB_RUN_ATTEMPT==='1'&&env.GITHUB_REF_PROTECTED==='true','Only first protected GitHub release attempt allowed');
   need(sha.test(head)&&head===main&&head===env.GITHUB_SHA&&head===env.GMH_APPROVED_SHA,'Exact reviewed main SHA mismatch');
   need(event.action==='published'&&event.release?.draft===false&&event.release?.prerelease===false,'Not a published stable release');
-  need(stable(receipt.version)&&receipt.repository===PROJECT&&receipt.sourceSha===head&&receipt.firefoxGuid===FIREFOX_GUID,'Receipt/project identity mismatch');
+  need(stable(receipt.version)&&greater(receipt.version,'0.1.0')&&receipt.repository===PROJECT&&receipt.sourceSha===head&&receipt.firefoxGuid===FIREFOX_GUID,'Receipt/project identity mismatch');
   let tag='v'+receipt.version;
   need(event.release.tag_name===tag&&env.GITHUB_REF==='refs/tags/'+tag&&env.GMH_APPROVED_TAG===tag,'Numeric stable tag mismatch');
   need(env.GMH_RELEASE_CONFIRMATION==='tested-native-security-privacy-license-owner-reviewed','Exact release must be separately reviewed');
@@ -41,7 +41,16 @@ export async function verifyNativeCI({head,runId,token,fetcher=fetch}){
   const api='https://api.github.com/repos/'+PROJECT+'/actions/workflows/';
   const req=async(name,event)=>{let url=api+name+'/runs?event='+event+'&head_sha='+head+'&per_page=100';const r=await fetcher(url,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:AbortSignal.timeout(20000)});need(r.status===200,'GitHub CI read failed');let j=await r.json();need(Array.isArray(j.workflow_runs)&&Number.isSafeInteger(j.total_count)&&j.total_count<=100,'Unverifiable GitHub run list');return j.workflow_runs};
   const ci=await req('ci.yml','push');
-  need(ci.some(r=>r.head_sha===head&&r.head_branch==='main'&&r.event==='push'&&r.status==='completed'&&r.conclusion==='success'),'Exact hosted main CI not successful');
+  const exact=ci.find(r=>r.head_sha===head&&r.head_branch==='main'&&r.event==='push'&&r.status==='completed'&&r.conclusion==='success'&&Number.isSafeInteger(r.id)&&r.id>0);
+  need(exact,'Exact hosted main CI not successful');
+  const jobsUrl='https://api.github.com/repos/'+PROJECT+'/actions/runs/'+exact.id+'/jobs?filter=latest&per_page=100';
+  const jobsResponse=await fetcher(jobsUrl,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:AbortSignal.timeout(20000)});
+  need(jobsResponse.status===200,'GitHub native job evidence read failed');
+  const jobData=await jobsResponse.json();
+  need(Array.isArray(jobData.jobs)&&Number.isSafeInteger(jobData.total_count)&&jobData.total_count<=100,'Unverifiable native job list');
+  for(const name of ['validate','firefox-native','edge-native']){
+    need(jobData.jobs.filter(j=>j.name===name&&j.run_id===exact.id&&j.status==='completed'&&j.conclusion==='success').length===1,'Missing successful exact native CI job: '+name);
+  }
   const releases=await req('store-delivery.yml','release');
   need(releases.some(r=>String(r.id)===String(runId)&&r.head_sha===head),'Current release run identity missing');
   need(!releases.some(r=>String(r.id)!==String(runId)&&r.head_sha===head),'Another release workflow already exists for exact SHA; manual reconciliation needed');

@@ -1,4 +1,4 @@
-"""Real Firefox temporary install of the exact CI #3 artifact; controlled fixture only."""
+"""Real Firefox temporary install of the exact CI artifact; controlled fixture only."""
 import hashlib, json, os, shutil, zipfile
 from pathlib import Path
 from selenium import webdriver
@@ -11,15 +11,16 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 
 artifact=Path('native-evidence');artifact.mkdir(exist_ok=True)
-p=Path('exact/google-master-hub-0.1.0-firefox.xpi')
-source=Path('exact/google-master-hub-0.1.0-firefox.zip')
+version=json.loads(Path('package.json').read_text())['version']
+p=Path(f'exact/google-master-hub-{version}-firefox.xpi')
+source=Path(f'exact/google-master-hub-{version}-firefox.zip')
 shutil.copyfile(source,p)
 digest=hashlib.sha256(p.read_bytes()).hexdigest()
-expected=os.environ.get('FIREFOX_PACKAGE_SHA') or 'de6d25a77dd9806e734ff7882ad12757bc0f8787d4ee0fa2e93355ef39c4ae77'
+expected=os.environ['FIREFOX_PACKAGE_SHA']
 assert digest==expected
 with zipfile.ZipFile(p) as z:
     m=json.loads(z.read('manifest.json'))
-    assert m['manifest_version']==3 and m['version']=='0.1.0'
+    assert m['manifest_version']==3 and m['version']==version
     assert 'AUTHORS.md' in z.namelist() and 'LICENSE' in z.namelist()
     if os.environ.get('EXPECT_LOCALIZED')=='1':
         assert m['default_locale']=='tr'
@@ -32,7 +33,7 @@ opts.add_argument('--headless');opts.accept_insecure_certs=False;opts.enable_bid
 opts.set_preference('browser.startup.homepage','about:blank')
 driver_path=os.getenv('GECKODRIVER_BINARY') or shutil.which('geckodriver')
 assert opts.binary_location and driver_path, 'Expected actual Firefox and geckodriver'
-result={'status':'FAIL','source_commit':os.environ.get('SOURCE_SHA') or '0b6cb588585b21f2be09d148c0dc64e7724a06fa','package_sha256':digest,'checks':[]}
+result={'status':'FAIL','source_commit':os.environ['SOURCE_SHA'],'package_sha256':digest,'checks':[]}
 driver=None
 try:
     driver=webdriver.Firefox(service=Service(driver_path,log_output=os.devnull),options=opts)

@@ -46,3 +46,7 @@ Download `gmh-opera-handoff-<SHA>`, verify hashes, confirm exact existing [GMH p
 - [Chrome Web Store registration](https://developer.chrome.com/docs/webstore/register/), [Chrome Web Store API v2](https://developer.chrome.com/docs/webstore/using-api/)
 
 Pinned Mozilla add-on ID: `3193636`; initial review version ID `6962316` is a separate object. Automation does not publish before the first approved public listing.
+
+## Native CI parity and version-neutral packages
+
+The CI artifacts are named by exact source SHA. Package ZIP filenames derive from the numeric package version, and both manifests must match it. Native Chromium, Firefox and Edge jobs build/test the exact current candidate; Firefox and Edge use checksum-verified CI artifacts. Edge uses an isolated WebDriver test-packed CRX and synthetic Google pages, not a store or live account. The release guard verifies all three named successful jobs in the same exact protected-main CI run, and rejects a missing/skipped/wrong-run job. The previously submitted 0.1.0 cannot be delivered again. Opera remains a documented manual handoff; the native controlled tests do not replace required field/performance acceptance or authorize store publication.
