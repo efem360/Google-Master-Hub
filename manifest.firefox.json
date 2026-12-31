@@ -1,0 +1,79 @@
+{
+  "manifest_version": 3,
+  "name": "Google Master Hub",
+  "version": "0.1.0",
+  "description": "Native Google Search toolkit by Kemal Kalender · efem360.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://translate.googleapis.com/*",
+    "https://www.piyasadoviz.com/*",
+    "https://api.ipify.org/*",
+    "https://api64.ipify.org/*",
+    "https://ipwho.is/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.google.com/*",
+        "https://www.google.com.tr/*"
+      ],
+      "exclude_matches": [
+        "https://www.google.com/recaptcha/*",
+        "https://www.google.com.tr/recaptcha/*",
+        "https://www.google.com/sorry/*",
+        "https://www.google.com.tr/sorry/*"
+      ],
+      "js": [
+        "src/bridge.js",
+        "src/panel.js"
+      ],
+      "css": [
+        "src/panel.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_title": "Google Master Hub",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "homepage_url": "https://efem360.github.io/",
+  "background": {
+    "scripts": [
+      "src/background.js"
+    ]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "google-master-hub@efem360",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ],
+        "optional": [
+          "websiteContent",
+          "locationInfo"
+        ]
+      }
+    }
+  },
+  "options_ui": {
+    "page": "src/options.html",
+    "open_in_tab": true
+  }
+}

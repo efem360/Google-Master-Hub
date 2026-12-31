@@ -1,0 +1,12 @@
+# Dev.1 verification status · 31 December 2026
+
+Actual cloud execution:
+- Git blob identity ba54d6d2cec2c3d8f9a1e94c51bacaef180d6f57: verified.
+- Native Chrome MV3 and Firefox MV3 package build: passed.
+- JavaScript syntax: passed for panel, bridge, background and preferences.
+- Ten controlled background security/storage tests: 10/10 passed; no user data transmitted.
+- Local native-browser smoke: BLOCKED, not a pass. System Chromium executable absent; official Playwright download rejected with HTTP 403; available headless screenshot executable does not start an MV3 extension service worker. Full Chromium CI smoke is configured to run separately in the repository.
+- Firefox, Microsoft Edge and Opera native acceptance: pending.
+- Browser-store submission/public listing: not performed. No claim that Dev.1 is production-ready.
+
+The public source repository documents a development baseline. Test fixture results are not evidence of live external service availability.

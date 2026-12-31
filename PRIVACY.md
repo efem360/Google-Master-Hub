@@ -1,0 +1,9 @@
+# Privacy / Gizlilik
+
+Google Master Hub does not automatically transmit search history, translation history, identifiers, telemetry or local device metadata. Browser-native storage.local retains language packs and language preferences; storage.session retains per-tab inputs and history until the tab closes or the browser session ends. Panel text is rendered in the Google page DOM as in the original interface; do not enter private information. No existing website storage or Tampermonkey history is imported.
+
+Explicit user actions can navigate to Google and other linked third-party services; those sites apply their own policies. The optional translation service receives only the text deliberately entered for translation and source/target languages, or static UI language strings. The general exchange-rate endpoint receives no user amount or history. Public-IP providers necessarily receive the requesting network connection's IP; the lookup requires confirmation. The extension does not transmit data to developer-owned servers.
+
+Only HTTPS fixed endpoint requests, anonymous credentials, redirect rejection, and bounded timeouts are allowed through the extension background. Firefox 140+ uses additional optional websiteContent/locationInfo permissions controlled from extension preferences; denying them leaves local features working. Each feature retains separate consent. External providers may independently retain requests. The translation endpoint is unofficial and may become unavailable; errors do not substitute invented translations or rates.
+
+Türkçe: Analitik/izleme yoktur. Dil paketleri eklentinin yerel alanında, sekme geçmişi geçici oturum alanında kalır. Harici servisler yalnızca açık kullanıcı işlemi/onayıyla kullanılır; özel veri girmeyin. Kur tutarı ve geçmişi gönderilmez. IP sorgusunda hizmet sağlayıcı bağlantının genel IP'sini doğal olarak görür. Firefox izinleri eklenti tercihlerinden geri alınabilir.

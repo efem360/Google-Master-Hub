@@ -1,0 +1,34 @@
+name: Google Master Hub Dev.1 verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python3 scripts/build.py
+      - run: npm run check
+      - run: npm test
+      - name: Install full Chromium for native extension tests
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+          npx --no-install playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Upload tested Chromium and built Firefox package (Firefox native verification pending)
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: google-master-hub-0.1.0-dev1
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14

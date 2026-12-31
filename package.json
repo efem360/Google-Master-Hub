@@ -1,0 +1,16 @@
+{
+  "name": "google-master-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native browser extension migration \u00b7 Dev.1",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "python3 scripts/build.py",
+    "check": "node --check src/panel.js && node --check src/bridge.js && node --check src/background.js && node --check src/options.js",
+    "test": "node --test tests/background.test.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

@@ -1,0 +1,165 @@
+
+/* 01 - TEMEL PANEL */
+#goai-root{all:initial;font-family:Inter,Segoe UI,Arial,sans-serif;color:#edf2ff}
+#goai-launch{position:fixed;right:20px;bottom:20px;z-index:2147483646;background:linear-gradient(135deg,#695cf0,#287bdc);border:0;border-radius:50px;color:white;padding:13px 18px;font-size:13px;font-weight:800;box-shadow:0 8px 35px #0007;cursor:pointer}
+#goai-panel{position:fixed;z-index:2147483645;right:16px;bottom:78px;width:min(410px,calc(100vw - 24px));height:min(740px,calc(100vh - 100px));background:#101626;color:#eef2ff;border:1px solid #303d59;border-radius:18px;box-shadow:0 20px 70px #000a;display:none;overflow:hidden;font-size:12px}
+#goai-panel.open{display:flex;flex-direction:column}
+#goai-panel.goai-translating #goai-scroll,#goai-panel.goai-translating #goai-explain,#goai-panel.goai-translating #goai-head{visibility:hidden}
+#goai-scroll{padding:8px 9px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:#455779 #101626}
+/* 02 - ÜST BAŞLIK */
+#goai-head{flex:0 0 auto;padding:9px 10px;background:linear-gradient(120deg,#1b2850,#29265a);display:flex;align-items:center;justify-content:space-between;gap:7px}
+#goai-head .goai-brand{flex:1;min-width:0}
+#goai-head strong{font-size:13px}
+#goai-head small{display:block;color:#b7c4ed;margin-top:3px;font-size:10px}
+#goai-head .goai-head-actions{flex:0 0 auto;white-space:nowrap}
+#goai-ui-language{width:91px;max-width:91px;flex:0 0 91px;padding:6px 4px;font-size:10px}
+#goai-ui-apply{flex:0 0 auto;padding:7px 8px;font-size:10px;border-radius:7px;white-space:nowrap}
+.goai-icon{border:1px solid #53618b;background:#263353;color:white;border-radius:8px;padding:6px 10px;cursor:pointer}
+/* 03 - GENEL YAZI STANDARDI */
+#goai-panel .goai-title{color:#9eafd4;font-size:11px;font-weight:800;letter-spacing:.35px;line-height:1.4;margin:0 0 6px;text-transform:uppercase}
+#goai-panel .goai-choice b{font-size:11px;font-weight:750;display:block;line-height:1.4}
+#goai-panel .goai-choice small{font-size:10px;color:#b2c1e2;display:block;margin-top:3px;line-height:1.4}
+#goai-panel .goai-muted{font-size:10px;color:#93a4c7;line-height:1.4}
+.goai-muted-label{font-size:10px;color:#9eafd3;display:block;margin-bottom:4px}
+.goai-inline-note{font-size:9px;color:#8fa4c9;margin-top:6px}
+/* 04 - KARTLAR VE BÖLÜMLER */
+.goai-card{border:1px solid #2b3a57;background:#151f34;border-radius:10px;padding:8px;min-width:0}
+.goai-section-gap{margin-top:8px}
+.goai-divider{height:1px;background:#2d3d5a;margin:7px 0}
+/* 05 - YATAY KART DÜZENİ */
+.goai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.goai-grid.operator-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.goai-grid.operator-grid .goai-choice{padding:8px 5px;border-radius:7px}
+.goai-grid.operator-grid .goai-choice b{font-size:11px}
+.goai-grid.operator-grid .goai-choice small{font-size:9px;line-height:1.3;margin-top:2px}
+.goai-choice{background:#1b2945;border:1px solid #354969;color:#e8efff;border-radius:9px;padding:9px 8px;text-align:left;cursor:pointer;min-width:0;transition:background .18s ease,border-color .18s ease,transform .15s ease,box-shadow .18s ease}
+.goai-choice:hover{background:#26395e;border-color:#718bd0;box-shadow:0 3px 12px #0003}
+.goai-choice:active{transform:scale(.97)}
+.goai-choice.active{border-color:#92a5ff;background:#33477d;box-shadow:inset 0 0 0 1px #92a5ff44,0 3px 12px #536fd533}
+.goai-operator{padding:9px 8px;text-align:left;min-height:40px}
+/* 06 - ARAMA SEKMELERİ VE BUTONLARI */
+.goai-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.goai-tab{background:#18233b;border:1px solid #2e3c5b;color:#aebcdb;border-radius:8px;padding:8px 3px;font-size:10px;font-weight:800;cursor:pointer}
+.goai-tab.active{background:#344b87;border-color:#849cff;color:white}
+.goai-btn{border:1px solid #3a4c70;background:#1c2944;color:#eaf0ff;border-radius:8px;padding:8px 9px;cursor:pointer;font-weight:700;font-size:10px;white-space:nowrap}
+.goai-btn.search{background:#2769bd;border-color:#438be2;color:white}
+.goai-btn.copy{background:#245b50;border-color:#368b75;color:white}
+.goai-btn.clear{background:#572d3a;border-color:#a34e65;color:#ffdce3}
+/* 07 - GİRİŞ ALANLARI */
+.goai-inputrow{display:flex;gap:5px;align-items:center}
+.goai-input{width:100%;min-width:0;box-sizing:border-box;background:#080e1a;border:1px solid #364665;border-radius:9px;padding:9px;color:white;outline:none;font-size:11px}
+.goai-input:focus{border-color:#8c9cff;box-shadow:0 0 0 2px #657bff22}
+.goai-query{flex:1}
+.goai-row{display:flex;gap:6px;align-items:center}
+.goai-row>*{flex:1;min-width:0}
+.goai-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.goai-form-grid .wide{grid-column:1/-1}
+.goai-form-grid label{min-width:0}
+.goai-action{width:100%;margin-top:8px}
+/* 08 - AÇILIR MENÜLER */
+.goai-drawer{border:1px solid #334463;border-radius:9px;background:#17243d;overflow:hidden}
+.goai-drawer summary{padding:9px;cursor:pointer;font-weight:800;color:#dce7ff;list-style:none;font-size:11px;line-height:1.4}
+.goai-drawer summary:hover{background:#223354}
+.goai-drawer summary::-webkit-details-marker{display:none}
+.goai-drawer summary:after{content:'＋';float:right;color:#9db2e4}
+.goai-drawer[open] summary:after{content:'−'}
+.goai-drawer-content{padding:7px;border-top:1px solid #2c3e60}
+.goai-drawer .goai-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.goai-drawer .goai-choice{padding:8px 6px;border-radius:8px}
+.goai-drawer .goai-choice b{font-size:11px;line-height:1.35;font-weight:700}
+.goai-drawer .goai-choice small{font-size:10px;line-height:1.35;margin-top:3px}
+/* 09 - ÖNİZLEME VE ARAMA ETİKETLERİ */
+.goai-preview{display:flex;flex-wrap:wrap;gap:5px;overflow-wrap:anywhere}
+.goai-token{background:#263754;border:1px solid #455d81;color:#e1eaff;border-radius:7px;padding:5px 7px;font-size:9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.goai-token:hover{background:#713747;border-color:#ff8298}
+.goai-token b{color:#ff8b9e;font-size:13px;line-height:10px}
+.goai-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-bottom:6px}
+.goai-preview-head .goai-title{margin:0!important;flex:1 1 auto}
+.goai-preview-head #goai-token-count{flex:0 0 auto;margin:0!important;text-align:right;white-space:nowrap;color:#A8B8D0;font-size:10px}
+/* 10 - ASİSTAN AÇIKLAMA ALANI */
+#goai-explain{flex:0 0 auto;margin:8px 10px 0;padding:8px 10px 8px 12px;border:1px solid #65502b;border-left:4px solid #ffb52e;background:linear-gradient(110deg,#292313,#20243b 75%);border-radius:9px;max-height:105px;overflow:auto;box-shadow:0 0 12px #ffb52e12}
+#goai-explain small{display:block;color:#ffc75e;font-size:9px;font-weight:900;letter-spacing:.7px;margin-bottom:4px}
+#goai-explain strong{font-size:11px;display:block;margin-bottom:3px;color:#fff0c9}
+#goai-explain p{font-size:10px;line-height:1.4;color:#e4ddc8;margin:0}
+.goai-example{margin-top:5px;padding:5px 7px;background:#302a1d;border-radius:5px;color:#ffdb91;font-size:9px}
+#goai-explain .goai-explain-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+#goai-explain .goai-explain-head small{display:block;margin:0;white-space:nowrap;flex:0 1 auto}
+#goai-explain #goai-panel-search{width:138px;max-width:48%;min-width:90px;padding:5px 7px;font-size:10px;border-radius:7px;flex:0 1 138px}
+#goai-explain #goai-explain-body>strong{margin-bottom:3px}
+#goai-content [hidden]{display:none!important}
+#goai-explain{scrollbar-width:thin;scrollbar-color:#526b91 transparent}
+#goai-explain::-webkit-scrollbar{width:6px}
+#goai-explain::-webkit-scrollbar-track{background:transparent;border-radius:10px}
+#goai-explain::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#6688b8,#405879);border-radius:10px}
+#goai-explain::-webkit-scrollbar-thumb:hover{background:#82a7dc}
+/* 11 - ÇEVİRİ ALANI */
+.goai-translation-result{white-space:pre-wrap;overflow-wrap:anywhere;min-height:55px;padding:9px;background:#080e1a;border:1px solid #364665;border-radius:9px;color:#eef2ff;font-size:11px;line-height:1.5}
+.goai-translation-result.empty{color:#8190ad;font-style:italic}
+/* 12 - ARAMA GEÇMİŞİ: MEVCUT YAZI DÜZENİ KORUNUR */
+.goai-history{position:relative;display:flex;align-items:center;flex-wrap:nowrap;gap:3px;min-height:27px;padding:3px 0;border-bottom:1px solid #26334a;box-sizing:border-box;overflow:visible;font-family:"Arial Narrow","Roboto Condensed","Segoe UI",sans-serif!important;font-stretch:condensed;letter-spacing:-.2px}
+.goai-history-info{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-align:left;cursor:default}
+.goai-history-label{display:flex;align-items:center;gap:4px;width:100%;min-width:0;overflow:hidden;white-space:nowrap;font-size:11px!important;font-weight:500!important;line-height:1.5;letter-spacing:.05px}
+.goai-history-label span{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px!important;font-weight:500;line-height:1.4}
+.goai-history-query{max-width:none;padding:0;margin:0;border:0;border-radius:0;background:transparent;color:#e6c47a!important;font-weight:600!important}
+.goai-history-action{color:#8bd49b!important;font-weight:600!important}
+.goai-history-result{max-width:none;color:#80caff!important;font-weight:600!important}
+.goai-history-source,.goai-history-type{flex-shrink:0!important;padding:0;border:0;background:transparent;color:#aebbd0!important;font-size:10px!important}
+.goai-history-kind{display:none!important}
+.goai-history-time{flex:0 0 42px;width:42px;min-width:42px;color:#A8B8D0!important;font-family:Consolas,"Cascadia Code","Courier New",monospace!important;font-size:10px!important;font-weight:500!important;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:1!important}
+.goai-history .goai-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;width:18px;min-width:18px;height:21px;padding:0;margin:0;border:0;border-radius:4px;background:transparent;color:#9aabc5;font-size:12px;line-height:1;box-shadow:none}
+.goai-history .goai-btn:hover{background:#263650;color:#ffffff}
+.goai-history .goai-btn.clear{border:0;background:transparent;color:#c27c89}
+.goai-history .goai-btn.clear:hover{background:#482b39;color:#ff9aaa}
+.goai-history .goai-copy-link{color:#8eb9e8}
+.goai-history-label span[style*="#70cfff"]{color:#67c9ff!important;font-weight:700!important}
+.goai-history-label span[style*="#ffdb78"]{color:#e9c46a!important}
+.goai-history-label span[style*="#70e5a2"]{color:#80d99a!important}
+.goai-history-label span[style*="#ffc875"]{color:#e8a96b!important}
+.goai-history-label span[style*="#71819e"]{color:#ff2bd6!important;font-size:15px!important;font-weight:900!important;text-shadow:0 0 5px #ff2bd688}
+.goai-history[data-type="football"] .goai-history-query,.goai-history[data-type="tactic"] .goai-history-query{color:#c792ea!important}
+.goai-history[data-type="map"] .goai-history-query{color:#56d6c9!important}
+.goai-history[data-type="flight"] .goai-history-query{color:#82baff!important}
+.goai-history[data-type="currency"] .goai-history-query{color:#80d99a!important}
+.goai-history[data-type="translate"] .goai-history-query,.goai-history[data-type="translate"] .goai-history-result{color:#80caff!important}
+/* 13 - GEÇMİŞ İKONLARI */
+.goai-history-icon{display:flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;margin:0;border:0!important;border-radius:5px;background:transparent!important;color:#dce7ff;cursor:help;transition:background .15s,color .15s}
+.goai-history-icon:hover{background:#30466b!important;color:#ffffff}
+.goai-history-icon-symbol{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:18px!important;line-height:1;white-space:nowrap;font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif!important}
+.goai-history-icon-label{display:none!important}
+.goai-history-icon:has(.goai-history-icon-symbol){white-space:nowrap;flex:0 0 auto!important;width:auto!important;padding:0 7px}
+/* 14 - GEÇMİŞ İŞLEM MENÜSÜ */
+.goai-history-more{position:relative;z-index:5;flex:0 0 12px;width:12px;min-width:12px;height:20px;display:flex;align-items:center;justify-content:center}
+.goai-history-more summary{display:flex;align-items:center;justify-content:center;width:18px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:#9aabc5;font-size:17px;font-weight:400;line-height:1;cursor:pointer;list-style:none}
+.goai-history-more summary::-webkit-details-marker{display:none}
+.goai-history-more summary:hover{color:#dce7ff}
+.goai-history-more[open] summary{color:#dce7ff;transform:rotate(180deg)}
+.goai-history-popup{position:absolute;left:0;bottom:calc(100% + 7px);z-index:9999;display:none;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;justify-content:flex-start;gap:7px;width:max-content;max-width:calc(100vw - 36px);max-height:60px;overflow-x:auto;overflow-y:hidden;padding:8px 10px;border:1px solid #405575;border-radius:8px;background:#111c30;box-shadow:0 8px 24px #0008;box-sizing:border-box}
+.goai-history-more[open] .goai-history-popup{display:flex}
+.goai-history-popup .goai-history-icon{flex:0 0 32px!important;width:32px;height:32px}
+/* 15 - GEÇMİŞ ÇEVİRİ BAYRAKLARI */
+.goai-history-label .goai-flag{display:inline-flex!important;flex:0 0 auto!important;align-items:center;justify-content:center;width:22px!important;min-width:22px!important;max-width:22px!important;overflow:visible!important;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif!important;font-size:19px!important;line-height:1.3;text-overflow:clip!important}
+/* 16 - GÜNLÜK KAYIT GRUPLARI */
+.goai-day-drawer{border:1px solid #334463;border-radius:8px;margin:5px 0;background:#121e33;overflow:visible}
+.goai-day-drawer summary{padding:9px;cursor:pointer;list-style:none;color:#dce7ff;font-size:11px;font-weight:800}
+.goai-day-drawer summary::-webkit-details-marker{display:none}
+.goai-day-drawer summary:after{content:'＋';float:right;color:#9db2e4}
+.goai-day-drawer[open] summary:after{content:'−'}
+.goai-day-content{padding:5px 9px;border-top:1px solid #2c3e60}
+.goai-day-actions{display:flex;gap:5px;flex-wrap:wrap;padding:6px 0 8px;border-bottom:1px solid #2d3a54;margin-bottom:4px}
+.goai-day-actions .goai-btn{flex:1;padding:6px 5px;font-size:9px}
+/* 17 - SİSTEM BİLGİLERİ */
+.goai-system{display:flex;flex-wrap:wrap;gap:5px}
+.goai-system div{background:#0d1729;border:1px solid #263a5a;border-radius:7px;padding:5px 7px;min-width:0;flex:1 1 28%}
+.goai-system small{display:block;color:#91a6cc;font-size:8px;margin-bottom:2px}
+.goai-system b{display:block;font-size:9px;overflow-wrap:anywhere}
+.goai-full{flex-basis:100%!important}
+/* 18 - YARDIMCI SINIFLAR */
+.goai-hidden{display:none!important}
+.goai-drawer:has(#goai-history-list){overflow:visible}
+/* 19 - DAR EKRAN UYUMU */
+@media(max-width:360px){
+#goai-panel{right:8px;width:calc(100vw - 16px)}
+.goai-grid.operator-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.goai-drawer .goai-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.goai-tabs{gap:3px}
+}
