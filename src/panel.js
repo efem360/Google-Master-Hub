@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.
+// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).
+// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.
 (async () => {
 'use strict';
 

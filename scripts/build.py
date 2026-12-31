@@ -37,7 +37,7 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
-s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n'+s
+s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
 for browser in ('chrome','firefox'):
@@ -45,6 +45,8 @@ for browser in ('chrome','firefox'):
     dist.mkdir(parents=True,exist_ok=True)
     shutil.copytree(P/'src',dist/'src',dirs_exist_ok=True)
     shutil.copytree(P/'icons',dist/'icons',dirs_exist_ok=True)
+    for name in ('LICENSE','AUTHORS.md','PRIVACY.md'):
+        shutil.copy2(P/name,dist/name)
     manifest=json.loads((P/f'manifest.{browser}.json').read_text())
     (dist/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     with zipfile.ZipFile(P/'dist'/f'google-master-hub-0.1.0-{browser}.zip','w',zipfile.ZIP_DEFLATED) as z:

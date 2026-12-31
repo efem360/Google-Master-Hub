@@ -1,9 +1,9 @@
 # ✦ Google Master Hub
 
 **Yerel tarayıcı eklentisi · v0.1.0 Dev.1 temel sürüm**
-Kemal Kalender · [efem360](https://github.com/efem360) · [Resmî portföy](https://efem360.github.io/) · [English](README.md)
+[Gülşen Kalender](https://github.com/gulsenkalender) (ilk geliştirici) · [Kemal Kalender / efem360](https://github.com/efem360) (devam eden geliştirme) · [Resmî portföy](https://efem360.github.io/) · [English](README.md)
 
-Google Master Hub, efem360 Google Control Panel 4.2.0'ın bağımsız tarayıcı eklentisine taşınmasıdır. Mevcut kayan panelin görünümü, renkleri, sekmeleri, dil sistemi ve işlevleri korunur. Bu bir geliştirme sürümüdür; mağazalarda yayınlandığı anlamına gelmez.
+Google Master Hub, efem360 Google Control Panel 4.2.0'ın bağımsız tarayıcı eklentisine taşınmasıdır. İlk projeyi Gülşen Kalender oluşturdu; Kemal Kalender onun izniyle geliştirmeyi sürdürdü. Her iki katkı sahibinin hakları korunur; [AUTHORS](AUTHORS.md) kaydına bakın. Mevcut kayan panelin görünümü, renkleri, sekmeleri, dil sistemi ve işlevleri korunur. Bu bir geliştirme sürümüdür; mağazalarda yayınlandığı anlamına gelmez.
 
 ## 12 modül
 | Modül | İşlev |

@@ -1,9 +1,9 @@
 # ✦ Google Master Hub
 
 **Native browser extension · v0.1.0 Dev.1 baseline**
-Kemal Kalender · [efem360](https://github.com/efem360) · [Official portfolio](https://efem360.github.io/) · [Türkçe](README.TR.md)
+[Gülşen Kalender](https://github.com/gulsenkalender) (original creator) · [Kemal Kalender / efem360](https://github.com/efem360) (continued development) · [Official portfolio](https://efem360.github.io/) · [Türkçe](README.TR.md)
 
-Google Master Hub is the independent successor to efem360 Google Control Panel 4.2.0. The original floating Google interface, colors, tabs, language system and behavior are preserved in the native migration. The code is in development; this repository is not a claim of store availability.
+Google Master Hub is the independent successor to efem360 Google Control Panel 4.2.0. The original project was created by Gülşen Kalender; Kemal Kalender continued development with her permission. Both contributors’ rights are preserved; see [AUTHORS](AUTHORS.md). The original floating Google interface, colors, tabs, language system and behavior are preserved in the native migration. The code is in development; this repository is not a claim of store availability.
 
 ## 12 modules
 | Module | Purpose |
