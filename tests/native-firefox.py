@@ -1,0 +1,87 @@
+"""Real Firefox temporary install of the exact CI #3 artifact; controlled fixture only."""
+import hashlib, json, os, shutil, zipfile
+from pathlib import Path
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.firefox.options import Options
+from selenium.webdriver.firefox.service import Service
+from selenium.webdriver.support.wait import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.common.action_chains import ActionChains
+
+artifact=Path('native-evidence');artifact.mkdir(exist_ok=True)
+p=Path('exact/google-master-hub-0.1.0-firefox.xpi')
+source=Path('exact/google-master-hub-0.1.0-firefox.zip')
+shutil.copyfile(source,p)
+digest=hashlib.sha256(p.read_bytes()).hexdigest()
+assert digest=='de6d25a77dd9806e734ff7882ad12757bc0f8787d4ee0fa2e93355ef39c4ae77'
+with zipfile.ZipFile(p) as z:
+    m=json.loads(z.read('manifest.json'))
+    assert m['manifest_version']==3 and m['version']=='0.1.0'
+    assert 'AUTHORS.md' in z.namelist() and 'LICENSE' in z.namelist()
+opts=Options()
+opts.binary_location=os.getenv('FIREFOX_BINARY') or shutil.which('firefox')
+opts.add_argument('--headless');opts.accept_insecure_certs=False;opts.enable_bidi=True;opts.page_load_strategy='eager'
+opts.set_preference('browser.startup.homepage','about:blank')
+driver_path=os.getenv('GECKODRIVER_BINARY') or shutil.which('geckodriver')
+assert opts.binary_location and driver_path, 'Expected actual Firefox and geckodriver'
+result={'status':'FAIL','source_commit':'0b6cb588585b21f2be09d148c0dc64e7724a06fa','package_sha256':digest,'checks':[]}
+driver=None
+try:
+    driver=webdriver.Firefox(service=Service(driver_path,log_output=os.devnull),options=opts)
+    assert driver.capabilities.get('browserName')=='firefox'
+    result['browserVersion']=driver.capabilities.get('browserVersion','unknown')
+    driver.set_page_load_timeout(25);driver.set_window_size(1280,900)
+    wait=WebDriverWait(driver,15)
+    def check(name,condition):
+        assert condition,name
+        result['checks'].append(name)
+        print('PASS',len(result['checks']),name,flush=True)
+    addon=driver.install_addon(str(p.resolve()),temporary=True)
+    check('exact native MV3 add-on id',addon=='google-master-hub@efem360')
+    html='<!doctype html><html><head><title>Google Master Hub controlled fixture</title></head><body><h1>Controlled search fixture</h1></body></html>'
+    def route(req):
+        if req.url in ('https://www.google.com/','https://www.google.com.tr/','https://www.google.com/sorry/index'):
+            req.provide_response(status=200,headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'},body=html)
+        else:req.fail()
+    driver.network.add_request_handler(['https://**','http://**'],route)
+    driver.get('https://www.google.com/')
+    el=lambda q:driver.find_element(By.CSS_SELECTOR,q)
+    wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1)
+    check('native launcher installed once',len(driver.find_elements(By.ID,'goai-launch'))==1)
+    el('#goai-launch').click()
+    wait.until(lambda _:el('#goai-panel').is_displayed())
+    check('existing panel opens',el('#goai-panel').is_displayed())
+    check('original background preserved',el('#goai-panel').value_of_css_property('background-color') in ('rgb(16, 22, 38)','rgba(16, 22, 38, 1)'))
+    el('#goai-query').send_keys('controlled fixture')
+    el('#goai-content details summary').click()
+    el('[data-op="intitle:"]').click()
+    check('operator preview',len(driver.find_elements(By.CSS_SELECTOR,'[data-remove-token="operator:intitle:"]'))==1)
+    for tab in ('search','tactics','translate','tools'):
+        el('[data-tab="'+tab+'"]').click()
+        check(tab+' tab renders',len(el('#goai-content').get_attribute('textContent'))>50)
+        driver.save_screenshot(str(artifact/('firefox-'+tab+'.png')))
+    el('[data-tab="translate"]').click()
+    el('#goai-content details summary').click();el('#goai-translate-text').send_keys('controlled text')
+    el('#goai-translate').click()
+    wait.until(EC.alert_is_present())
+    driver.switch_to.alert.dismiss()
+    check('reject consent leaves no result','Çeviri burada görüntülenecek' in el('#goai-translation-result').text)
+    check('Google-origin storage untouched',driver.execute_script("return !localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')"))
+    driver.refresh();wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1);el('#goai-launch').click()
+    check('native tab session restore',el('#goai-query').get_attribute('value')=='controlled fixture')
+    el('#goai-close').click()
+    check('close panel',not el('#goai-panel').is_displayed())
+    driver.set_window_size(350,720);el('#goai-launch').click()
+    check('small viewport panel visible',el('#goai-panel').is_displayed())
+    driver.get('https://www.google.com/sorry/index')
+    wait.until(lambda d:d.title=='Google Master Hub controlled fixture')
+    check('excluded challenge no panel',len(driver.find_elements(By.ID,'goai-root'))==0)
+    driver.uninstall_addon(addon)
+    result['status']='PASS'
+finally:
+    if driver:driver.quit()
+    (artifact/'firefox-result.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')
+    print('Native Firefox',result['status'],'checks',len(result['checks']),flush=True)
+if result['status']!='PASS':raise SystemExit(1)

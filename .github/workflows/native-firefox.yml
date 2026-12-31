@@ -1,0 +1,68 @@
+name: Google Master Hub exact Dev.1 native matrix evidence
+on:
+  push:
+    paths:
+      - '.github/workflows/native-firefox.yml'
+      - 'tests/native-firefox.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  firefox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53034388880
+          name: google-master-hub-0.1.0-dev1
+          path: exact
+      - name: Native Firefox and GeckoDriver
+        run: |
+          python -m venv "$RUNNER_TEMP/gmh-selenium"
+          "$RUNNER_TEMP/gmh-selenium/bin/pip" install --disable-pip-version-check selenium==4.55.0
+          "$RUNNER_TEMP/gmh-selenium/bin/python" tests/native-firefox.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gmh-firefox-native-evidence
+          path: native-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+  chromium-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53034388880
+          name: google-master-hub-0.1.0-dev1
+          path: exact
+      - name: Verify and unpack exact tested ZIP
+        run: |
+          echo "0841395fb0a48f17bd49632f5d7b94907104bbe51046fd69565e06e9422bcda2  exact/google-master-hub-0.1.0-chrome.zip" | sha256sum -c -
+          unzip -q exact/google-master-hub-0.1.0-chrome.zip -d exact/chrome
+      - name: Install full Chromium and capture exact-package native fixture evidence
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+          npx --no-install playwright install --with-deps chromium
+          node tests/native-chromium-evidence.cjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gmh-chromium-native-screenshots
+          path: native-evidence/
+          if-no-files-found: warn
+          retention-days: 14
