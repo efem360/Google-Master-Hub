@@ -1,0 +1,16 @@
+# Google Master Hub — sonraki sürümlerin otomatik mağaza dağıtımı
+
+**Taslak altyapı.** Mevcut ilk mağaza kayıtları, onay bekleyen taslaklar ve hesap anahtarları değişmez. Dev.1, kararlı üretim yayını değildir.
+
+- **Mozilla Firefox:** resmî AMO v5; mevcut onaylı ve herkese açık eklenti GUID/sürüm/lisans doğrulaması, yazar yetkisi için salt okunur JWT GET, listed paket yükleme, doğrulama sorguları, mevcut eklentiye yeni sürüm + kaynak ZIP gönderimi. Mağaza onayı ayrıca doğrulanır.
+- **Microsoft Edge:** resmî v1.1; yalnız mevcut yayımlanmış Google Master Hub ürününün GUID `d609af73-824d-4089-a5d3-d1b5741ab1ff` altında güncelleme. Paket yükleme, işlem durumu, sertifikasyona gönderme ve durum takibi. İlk taslak ürün henüz yayımlanmış sayılmaz.
+- **Opera:** resmî yayınlama API'si doğrulanamadı. Tam doğrulanmış ZIP + checksum teslimi, yalnız GMH #311832 (extension ID lhikdjmlkamhkfjibbhjgaohfhcaihac) resmî geliştirici panelinde kullanıcı onaylı yükleme. Oturum çerezi, gizli endpoint, tarayıcı tokenı alınmaz.
+- **Chrome:** geliştirici ZIP paketi. Resmî Chrome Web Store v2 API için mevcut ücretli kayıtlı geliştirici hesabı, ilk manuel onaylı ürün ve ayrı OAuth gerekli. Yeni hesap, giriş veya ödeme yapılmaz.
+
+Her sürüm için gerçek native Chromium/Firefox, Edge/Opera ilgili hedef testleri, lisans/atıf, kullanıcı verisi ve güvenlik, performans ve canlı kabul kayıtları incelenir. Korumalı main ve stable tag; kesin SHA/sürüm, ayrı GitHub Environment reviewer; mevcut mağaza sürümünden kesin yüksek sayısal sürüm; taze 30 dakikalık mağaza durumu; hiçbir bekleyen/taslak gönderim olmaması. Test sonucu, gönderim ve gerçek mağaza yayını farklıdır.
+
+GitHub Settings → Environments: gmh-firefox-store, gmh-edge-store, gmh-opera-store. Anahtarları kullanıcı doğrudan korumalı Environment Secrets alanlarına girer: AMO_JWT_ISSUER, AMO_JWT_SECRET, EDGE_CLIENT_ID, EDGE_API_KEY. Diğer repo anahtarları kopyalanmaz; gerçek değerlere erişilmez. Opera için anahtar yok. Her bir ortam için gerekli reviewer, exact GMH_APPROVED_SHA, GMH_APPROVED_TAG, GMH_RELEASE_CONFIRMATION, GMH_TEST_EVIDENCE, GMH_STORE_STATE ve geçici repo enable flag ayarlanır. Alanların tam şeması [İngilizce teknik kurulum](STORE-DELIVERY.md) içindedir; otomatik yayın bayrakları başlangıçta **kapalı** kalır.
+
+Salt okunur yetki doğrulaması için gmh-firefox-probe / gmh-edge-probe ayrı korumalı main ortamları, exact onay SHA ve manuel probe seçimi gerekir. Mozilla, isteğe bağlı kesin AMO_STATUS_VERSION ile daha önce gönderilmiş sürümün durumunu salt okunur sorgular ve public yanıtı bağımsız herkese açık sürümle doğrular. Edge yalnız gerçek mevcut GMH işleminin durumunu GET ile okuyabilir; mağaza metadata sorgusu veya yeni işlem üretimi yoktur. Hiçbir POST otomatik tekrar edilmez; zaman aşımı/başarısızlıkta resmi panelden gerçek durum kontrol edilir. GitHub Actions dry-run PR ve development dalında yalnız test/ZIP oluşturur; vendor anahtarı yoktur.
+
+Resmî belgeler ve ayrıntılı güvenlik/sürüm kapısı: [STORE-DELIVERY.md](STORE-DELIVERY.md).
