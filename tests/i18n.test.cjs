@@ -9,7 +9,10 @@ for(const browser of ['chrome','firefox'])test(browser+' manifest resolves every
   const expected=browser==='firefox'?[...locales,'km']:locales;
   assert.deepEqual(Object.keys(shortDescriptions).sort(),[...locales,'km'].sort());
   const authors=fs.readFileSync('AUTHORS.md','utf8');
-  assert.match(authors,/Gülşen Kalender/);assert.match(authors,/Kemal Kalender/);
+  assert.match(authors,/Kemal Kalender/);
+  const legalSource=fs.readFileSync('scripts/build.py','utf8');
+  assert.match(legalSource,/Original project creator: Gülşen Kalender/);
+  assert.match(legalSource,/Copyright 2026 Kemal Kalender/);
   assert.deepEqual(fs.readdirSync('dist/'+browser+'/_locales').sort(),[...expected].sort());
   for(const locale of expected){
     const d=JSON.parse(fs.readFileSync((locale==='km'?'_locales-firefox':'_locales')+'/'+locale+'/messages.json','utf8'));
