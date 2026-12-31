@@ -1,0 +1,272 @@
+name: Google Master Hub guarded store delivery
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/store-delivery.yml'
+      - 'scripts/gmh-store-*'
+      - 'tests/gmh-store-gates.test.mjs'
+      - 'docs/STORE-DELIVERY*'
+  push:
+    branches: ['development/guarded-store-api-delivery']
+  workflow_dispatch:
+    inputs:
+      read_only_probe:
+        description: 'Protected read-only vendor access verification; never publishes'
+        type: choice
+        required: true
+        default: none
+        options: [none, firefox, edge]
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: gmh-guarded-store-delivery
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - run: python3 scripts/build.py
+      - run: npm run check
+      - run: npm test
+      - run: node --test tests/gmh-store-gates.test.mjs
+      - run: python3 scripts/gmh-store-package.py prepare
+      - name: Prove changed archive fails verification
+        run: |
+          cp store-artifacts/firefox.zip "$RUNNER_TEMP/firefox-original.zip"
+          printf x >> store-artifacts/firefox.zip
+          if python3 scripts/gmh-store-package.py verify; then echo 'Tamper unexpectedly accepted'; exit 1; fi
+          mv "$RUNNER_TEMP/firefox-original.zip" store-artifacts/firefox.zip
+          python3 scripts/gmh-store-package.py verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gmh-store-preflight-${{ github.sha }}
+          path: store-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+  firefox-update:
+    needs: preflight
+    if: github.repository == 'efem360/Google-Master-Hub' && github.event_name == 'release' && github.event.release.draft == false && github.event.release.prerelease == false && github.ref_type == 'tag' && github.ref_protected == true && github.run_attempt == 1 && vars.GMH_FIREFOX_DELIVERY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: gmh-firefox-store
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          name: gmh-store-preflight-${{ github.sha }}
+          path: store-artifacts
+      - name: Rebuild exact source and verify all archives
+        run: |
+          python3 scripts/build.py
+          python3 scripts/gmh-store-package.py verify
+      - name: Verify exact protected release, approved evidence and prior delivery status
+        env:
+          GMH_APPROVED_SHA: ${{ vars.GMH_APPROVED_SHA }}
+          GMH_APPROVED_TAG: ${{ vars.GMH_APPROVED_TAG }}
+          GMH_RELEASE_CONFIRMATION: ${{ vars.GMH_RELEASE_CONFIRMATION }}
+          GMH_TEST_EVIDENCE: ${{ vars.GMH_TEST_EVIDENCE }}
+          GMH_STORE_STATE: ${{ vars.GMH_STORE_STATE }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/gmh-store-gates.mjs gate firefox
+      - name: Submit exact reviewed update through official firefox API
+        env:
+          GMH_APPROVED_SHA: ${{ vars.GMH_APPROVED_SHA }}
+          GMH_APPROVED_TAG: ${{ vars.GMH_APPROVED_TAG }}
+          GMH_RELEASE_CONFIRMATION: ${{ vars.GMH_RELEASE_CONFIRMATION }}
+          GMH_TEST_EVIDENCE: ${{ vars.GMH_TEST_EVIDENCE }}
+          GMH_STORE_STATE: ${{ vars.GMH_STORE_STATE }}
+          GMH_GATE_PASSED: 'true'
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node scripts/gmh-store-api.mjs publish firefox
+  edge-update:
+    needs: preflight
+    if: github.repository == 'efem360/Google-Master-Hub' && github.event_name == 'release' && github.event.release.draft == false && github.event.release.prerelease == false && github.ref_type == 'tag' && github.ref_protected == true && github.run_attempt == 1 && vars.GMH_EDGE_DELIVERY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: gmh-edge-store
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          name: gmh-store-preflight-${{ github.sha }}
+          path: store-artifacts
+      - name: Rebuild exact source and verify all archives
+        run: |
+          python3 scripts/build.py
+          python3 scripts/gmh-store-package.py verify
+      - name: Verify exact protected release, approved evidence and prior delivery status
+        env:
+          GMH_APPROVED_SHA: ${{ vars.GMH_APPROVED_SHA }}
+          GMH_APPROVED_TAG: ${{ vars.GMH_APPROVED_TAG }}
+          GMH_RELEASE_CONFIRMATION: ${{ vars.GMH_RELEASE_CONFIRMATION }}
+          GMH_TEST_EVIDENCE: ${{ vars.GMH_TEST_EVIDENCE }}
+          GMH_STORE_STATE: ${{ vars.GMH_STORE_STATE }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/gmh-store-gates.mjs gate edge
+      - name: Submit exact reviewed update through official edge API
+        env:
+          GMH_APPROVED_SHA: ${{ vars.GMH_APPROVED_SHA }}
+          GMH_APPROVED_TAG: ${{ vars.GMH_APPROVED_TAG }}
+          GMH_RELEASE_CONFIRMATION: ${{ vars.GMH_RELEASE_CONFIRMATION }}
+          GMH_TEST_EVIDENCE: ${{ vars.GMH_TEST_EVIDENCE }}
+          GMH_STORE_STATE: ${{ vars.GMH_STORE_STATE }}
+          GMH_GATE_PASSED: 'true'
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: node scripts/gmh-store-api.mjs publish edge
+  opera-handoff:
+    needs: preflight
+    if: github.repository == 'efem360/Google-Master-Hub' && github.event_name == 'release' && github.event.release.draft == false && github.event.release.prerelease == false && github.ref_type == 'tag' && github.ref_protected == true && github.run_attempt == 1 && vars.GMH_OPERA_DELIVERY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: gmh-opera-store
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          name: gmh-store-preflight-${{ github.sha }}
+          path: store-artifacts
+      - name: Rebuild exact source and verify all archives
+        run: |
+          python3 scripts/build.py
+          python3 scripts/gmh-store-package.py verify
+      - name: Verify exact protected release and native Opera evidence
+        env:
+          GMH_APPROVED_SHA: ${{ vars.GMH_APPROVED_SHA }}
+          GMH_APPROVED_TAG: ${{ vars.GMH_APPROVED_TAG }}
+          GMH_RELEASE_CONFIRMATION: ${{ vars.GMH_RELEASE_CONFIRMATION }}
+          GMH_TEST_EVIDENCE: ${{ vars.GMH_TEST_EVIDENCE }}
+          GMH_STORE_STATE: ${{ vars.GMH_STORE_STATE }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/gmh-store-gates.mjs gate opera
+      - name: Create owner-assisted package only (no Opera API or upload)
+        env:
+          GMH_APPROVED_SHA: ${{ vars.GMH_APPROVED_SHA }}
+          GMH_APPROVED_TAG: ${{ vars.GMH_APPROVED_TAG }}
+          GMH_RELEASE_CONFIRMATION: ${{ vars.GMH_RELEASE_CONFIRMATION }}
+          GMH_TEST_EVIDENCE: ${{ vars.GMH_TEST_EVIDENCE }}
+          GMH_STORE_STATE: ${{ vars.GMH_STORE_STATE }}
+        run: |
+          mkdir -p opera-handoff
+          cp store-artifacts/opera-candidate.zip opera-handoff/google-master-hub-opera.zip
+          cp store-artifacts/receipt.json opera-handoff/receipt.json
+          node --input-type=module -e 'const s=JSON.parse(process.env.GMH_STORE_STATE);console.log("Manually upload only after rechecking existing Google Master Hub product "+s.productId+" at https://addons.opera.com/developer/ and owner authorization. No upload or submission was performed.")' > opera-handoff/HANDOFF.txt
+          (cd opera-handoff && sha256sum google-master-hub-opera.zip receipt.json HANDOFF.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gmh-opera-handoff-${{ github.sha }}
+          path: opera-handoff/
+          if-no-files-found: error
+          retention-days: 7
+  firefox-read-only:
+    needs: preflight
+    if: github.repository == 'efem360/Google-Master-Hub' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && github.run_attempt == 1 && inputs.read_only_probe == 'firefox' && vars.GMH_FIREFOX_PROBE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: gmh-firefox-probe
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          name: gmh-store-preflight-${{ github.sha }}
+          path: store-artifacts
+      - name: Rebuild exact source and verify all archives
+        run: |
+          python3 scripts/build.py
+          python3 scripts/gmh-store-package.py verify
+      - name: Check exact protected main and read-only probe authorization
+        env:
+          GMH_PROBE_APPROVED_SHA: ${{ vars.GMH_PROBE_APPROVED_SHA }}
+          GMH_PROBE_REQUESTED: ${{ inputs.read_only_probe }}
+        run: node scripts/gmh-store-gates.mjs probe firefox
+      - name: Verify authorized access using one documented GET
+        env:
+          GMH_PROBE_APPROVED_SHA: ${{ vars.GMH_PROBE_APPROVED_SHA }}
+          GMH_PROBE_REQUESTED: ${{ inputs.read_only_probe }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node scripts/gmh-store-api.mjs verify firefox
+  edge-read-only:
+    needs: preflight
+    if: github.repository == 'efem360/Google-Master-Hub' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && github.run_attempt == 1 && inputs.read_only_probe == 'edge' && vars.GMH_EDGE_PROBE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: gmh-edge-probe
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          name: gmh-store-preflight-${{ github.sha }}
+          path: store-artifacts
+      - name: Rebuild exact source and verify all archives
+        run: |
+          python3 scripts/build.py
+          python3 scripts/gmh-store-package.py verify
+      - name: Check exact protected main and read-only probe authorization
+        env:
+          GMH_PROBE_APPROVED_SHA: ${{ vars.GMH_PROBE_APPROVED_SHA }}
+          GMH_PROBE_REQUESTED: ${{ inputs.read_only_probe }}
+        run: node scripts/gmh-store-gates.mjs probe edge
+      - name: Verify authorized access using one documented GET
+        env:
+          GMH_PROBE_APPROVED_SHA: ${{ vars.GMH_PROBE_APPROVED_SHA }}
+          GMH_PROBE_REQUESTED: ${{ inputs.read_only_probe }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PROBE_OPERATION_ID: ${{ vars.EDGE_PROBE_OPERATION_ID }}
+          EDGE_PROBE_OPERATION_KIND: ${{ vars.EDGE_PROBE_OPERATION_KIND }}
+        run: node scripts/gmh-store-api.mjs verify edge
