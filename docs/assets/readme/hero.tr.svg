@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="330" viewBox="0 0 1040 330" role="img" aria-labelledby="t d">
-  <title id="t">Google Master Hub — Your search. Your tools. One hub.</title><desc id="d">Original conceptual illustration of modular browser controls; not a product screenshot.</desc>
+  <title id="t">Google Master Hub — Google Arama'yı kendi çalışma biçiminize uyarlayın.</title><desc id="d">Modüler tarayıcı eklentisi için özgün, kavramsal kontrol çizimi; gerçek ürün ekran görüntüsü değildir.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0B1220"/><stop offset="1" stop-color="#211A39"/></linearGradient>
     <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#243351"/><stop offset="1" stop-color="#121D33"/></linearGradient>
@@ -20,9 +20,9 @@
     <text x="40" y="102" font-size="49" font-weight="700" fill="#FFFFFF">Google</text>
     <text x="40" y="154" font-size="49" font-weight="700" fill="#FFFFFF">Master Hub</text>
     <rect x="40" y="174" width="80" height="4" rx="2" fill="url(#accent)"/>
-    <text x="40" y="219" font-size="29" font-weight="500" fill="#D7E1F2">Aramanız. Araçlarınız.</text>
-    <text x="40" y="252" font-size="29" font-weight="500" fill="#D7E1F2">Tek bağımsız panel.</text>
-    <text x="40" y="298" font-size="12" font-weight="700" letter-spacing="1.5" fill="#B5C3D8">12 MODÜL • KİŞİSEL • YEREL KONTROL</text>
+    <text x="40" y="219" font-size="29" font-weight="500" fill="#D7E1F2">Google Arama'yı kendi</text>
+    <text x="40" y="252" font-size="29" font-weight="500" fill="#D7E1F2">çalışma biçiminize uyarlayın.</text>
+    <text x="40" y="298" font-size="12" font-weight="700" letter-spacing="1.5" fill="#B5C3D8">MODÜLER • KİŞİSEL • YEREL KONTROL</text>
     <text x="983" y="302" text-anchor="end" font-size="12" font-weight="700" letter-spacing="1.7" fill="#B5C3D8">efem360</text>
   </g>
   <g transform="translate(704 57)">

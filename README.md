@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./docs/assets/readme/hero.en.svg" width="1040" alt="Google Master Hub — Your search. Your tools. One hub.">
+<img src="./docs/assets/readme/hero.en.svg" width="1040" alt="Google Master Hub — Make Google Search fit the way you work. Conceptual control illustration.">
 
 # efem360 Google Master Hub
 
@@ -10,15 +10,18 @@
 
 **Search · Research · AI shortcuts · Everyday utilities**
 
-[![Development baseline](https://img.shields.io/badge/Version-0.1.0%20Dev.1-67E8F9?style=for-the-badge)](https://github.com/efem360/Google-Master-Hub/actions) [![GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-7C3AED?style=for-the-badge)](./LICENSE)
+[![Firefox 0.1.0 — in review](https://img.shields.io/badge/Firefox-0.1.0%20In%20review-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#installation)
+[![Edge 0.1.0 Dev.1 — draft](./docs/assets/readme/edge-store.svg)](#installation)
+[![Opera 0.1.0 — draft](https://img.shields.io/badge/Opera-0.1.0%20Draft-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
+[![Chrome Dev.1 — GitHub development package](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/actions/runs/53035882008)
+[![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0--only-7C3AED?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
 
-[![firefox](./docs/assets/readme/browser-firefox.en.svg)](#installation) [![edge](./docs/assets/readme/browser-edge.en.svg)](#installation) [![opera](./docs/assets/readme/browser-opera.en.svg)](#installation) [![chrome](./docs/assets/readme/browser-chrome.en.svg)](#installation)
-
-[![Browser stores](./docs/assets/readme/nav-stores.en.svg)](#installation) [![Developer package](./docs/assets/readme/nav-chrome.en.svg)](#installation) [![Features](./docs/assets/readme/nav-features.en.svg)](#modules) [![Help](./docs/assets/readme/nav-help.en.svg)](#troubleshooting)
+[![Browser stores](./docs/assets/readme/nav-stores.en.svg)](#installation) [![Chrome developer package](./docs/assets/readme/nav-chrome.en.svg)](https://github.com/efem360/Google-Master-Hub/actions/runs/53035882008) [![Features](./docs/assets/readme/nav-features.en.svg)](#modules) [![Help](./docs/assets/readme/nav-help.en.svg)](#troubleshooting)
 
 [![Installation](./docs/assets/readme/nav-installation.en.svg)](#installation) [![Screenshots](./docs/assets/readme/nav-screenshots.en.svg)](#screenshots) [![Privacy](./docs/assets/readme/nav-privacy.en.svg)](./PRIVACY.md) [![Developer library](./docs/assets/readme/nav-library.en.svg)](#library)
 
-[![Report a bug](./docs/assets/readme/nav-bug.en.svg)](https://github.com/efem360/Google-Master-Hub/issues/new?title=%5BBug%5D%20) [![Request feature](./docs/assets/readme/nav-feature.en.svg)](https://github.com/efem360/Google-Master-Hub/issues/new?title=%5BFeature%5D%20) [![Star the project](./docs/assets/readme/nav-star.en.svg)](https://github.com/efem360/Google-Master-Hub)
+
+[![Report a bug](./docs/assets/readme/nav-bug.en.svg)](https://github.com/efem360/Google-Master-Hub/issues/new?title=%5BBug%5D%20&body=Browser%20and%20extension%20versions%0A%0AAffected%20module%20and%20page%0A%0ASteps%20to%20reproduce%0A%0AExpected%20result%0A%0AActual%20result%0A%0ARemove%20private%20data.%20Follow%20SECURITY.md%20for%20security%20reports.) [![Request a feature](./docs/assets/readme/nav-feature.en.svg)](https://github.com/efem360/Google-Master-Hub/issues/new?title=%5BFeature%5D%20&body=What%20problem%20are%20you%20trying%20to%20solve%3F%0A%0ASuggested%20behavior%0A%0AExample%20use%20case%0A%0AAlternatives%20considered) [![Star the project](./docs/assets/readme/nav-star.en.svg)](https://github.com/efem360/Google-Master-Hub)
 
 </div>
 
@@ -36,9 +39,9 @@ Google Master Hub brings twelve research and everyday tools into one independent
 
 | Browser | Installation and release status |
 |---|---|
-| **Firefox 140+** | Dedicated MV3 package; native acceptance and store status pending. |
-| **Microsoft Edge** | Chromium package; independent native acceptance and store preparation. |
-| **Opera** | Chromium package; independent native acceptance and store preparation. |
+| **Firefox 140+** | Dedicated MV3 package; Firefox 161 native tests passed. Mozilla submission in review, not published. |
+| **Microsoft Edge** | Chromium package; store draft, not published. |
+| **Opera** | Chromium package; Opera draft, not published. |
 | **Chrome** | Chromium native installation verified in a controlled fixture; no verified Chrome Web Store listing. |
 
 Dev.1 is a development baseline, not a production or published store release. Download verified build artifacts from [GitHub Actions](https://github.com/efem360/Google-Master-Hub/actions) when available, or build from source. Only published store listings will be linked here.
@@ -88,10 +91,10 @@ No analytics, tracking beacon, developer-owned data server, or remote executable
 
 | Evidence | Status |
 |---|---|
-| Controlled native Chromium CI | **19/19** · verified at 0b6cb588; not live Google acceptance |
-| Background security and storage | **10/10** · verified |
+| Controlled native Chromium CI | **20/20** · verified at 5c5ba378; not live Google acceptance |
+| Background security and storage | **12/12** · verified |
 | Adapted UI with controlled bridge | **9/9** · not native extension acceptance |
-| Firefox, Edge, Opera / store publication | Independent evidence pending; see current CI |
+| Firefox 161 / separate store publication | Firefox 15/15; Mozilla review, Edge and Opera drafts. |
 
 [Verification status](./docs/TEST-STATUS.md) · [CI](https://github.com/efem360/Google-Master-Hub/actions) · [Version history](./CHANGELOG.md)
 
