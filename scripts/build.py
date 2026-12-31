@@ -1,6 +1,8 @@
 from pathlib import Path
 import hashlib,json,re,shutil,zipfile
 P=Path(__file__).resolve().parents[1]
+version=json.loads((P/'package.json').read_text())['version']
+assert isinstance(version,str) and re.fullmatch(r'(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})',version), 'Numeric browser version required'
 src=(P/'vendor/google-control-panel-4.2.0.js').read_bytes()
 assert hashlib.sha1(b'blob '+str(len(src)).encode()+b'\0'+src).hexdigest()=='ba54d6d2cec2c3d8f9a1e94c51bacaef180d6f57'
 s=src.decode('utf-8')
@@ -42,6 +44,7 @@ s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (e
 (P/'src/panel.css').write_text(css)
 for browser in ('chrome','firefox'):
     dist=P/'dist'/browser
+    if dist.exists(): shutil.rmtree(dist)
     dist.mkdir(parents=True,exist_ok=True)
     shutil.copytree(P/'src',dist/'src',dirs_exist_ok=True)
     shutil.copytree(P/'icons',dist/'icons',dirs_exist_ok=True)
@@ -50,8 +53,9 @@ for browser in ('chrome','firefox'):
     for name in ('LICENSE','AUTHORS.md','PRIVACY.md'):
         shutil.copy2(P/name,dist/name)
     manifest=json.loads((P/f'manifest.{browser}.json').read_text())
+    assert manifest['version']==version, 'Manifest/package version mismatch'
     (dist/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
-    with zipfile.ZipFile(P/'dist'/f'google-master-hub-0.1.0-{browser}.zip','w',zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(P/'dist'/f'google-master-hub-{version}-{browser}.zip','w',zipfile.ZIP_DEFLATED) as z:
         for file in sorted(dist.rglob('*')):
             if file.is_file():z.write(file,file.relative_to(dist))
 print('Pinned source verified; Chrome and Firefox packages generated.')

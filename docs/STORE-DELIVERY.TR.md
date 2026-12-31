@@ -16,3 +16,7 @@ Salt okunur yetki doğrulaması için gmh-firefox-probe / gmh-edge-probe ayrı k
 Resmî belgeler ve ayrıntılı güvenlik/sürüm kapısı: [STORE-DELIVERY.md](STORE-DELIVERY.md).
 
 Mozilla sabit eklenti kimliği: `3193636`; ilk gönderim sürüm kimliği `6962316` ayrı bir kayıttır. İlk mağaza incelemesi tamamlanmadan otomasyon yayın yapmaz.
+
+## Yerel tarayıcı testleri ve sürümden türetilen paketler
+
+CI paketlerinin adı kesin kaynak SHA ile oluşturulur. ZIP dosya adı sayısal sürümden türetilir; her iki manifest bu sürümle eşleşmelidir. Gerçek Chromium, Firefox ve Edge işleri kesin adayı test eder; Firefox ve Edge SHA-256 doğrulanmış CI paketini kullanır. Edge izole WebDriver ve yalnızca test için paketlenmiş CRX ile sentetik Google sayfalarını kullanır; mağaza/gerçek hesap kullanılmaz. Yayın kapısı aynı kesin korumalı ana dal CI çalışmasındaki üç isimli işin başarılı olduğunu doğrular, eksik/atlanan/başka çalışmaya ait işi reddeder. Daha önce gönderilmiş 0.1.0 tekrar teslim edilemez. Opera belgelenmiş manuel teslim olarak kalır; kontrollü yerel testler gerçek saha ve performans kabulünün yerine geçmez veya mağaza yayınına yetki vermez.
