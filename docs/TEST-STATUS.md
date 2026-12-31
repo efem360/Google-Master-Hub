@@ -6,6 +6,7 @@ Actual cloud execution:
 - JavaScript syntax: passed for panel, bridge, background and preferences.
 - Ten controlled background security/storage tests: 10/10 passed; no user data transmitted.
 - Local native-browser smoke: BLOCKED, not a pass. System Chromium executable absent; official Playwright download rejected with HTTP 403; available headless screenshot executable does not start an MV3 extension service worker. Full Chromium CI smoke is configured to run separately in the repository.
+- Additional real Chromium rendering of the adapted panel with a mocked extension bridge (controlled local fixture, no native installation): 9/9 passed, all four tabs, original color, consent refusal/response and zero page errors. This is not native MV3 acceptance.
 - Firefox, Microsoft Edge and Opera native acceptance: pending.
 - Browser-store submission/public listing: not performed. No claim that Dev.1 is production-ready.
 

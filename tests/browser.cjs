@@ -26,28 +26,30 @@ try {
  const color=await page.locator('#goai-panel').evaluate(x=>getComputedStyle(x).backgroundColor);
  check('original background style applied',color==='rgb(16, 22, 38)');
  const q=page.locator('#goai-query');await q.fill('controlled local test');
+ await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();
- check('operator updates preview', (await page.locator('#goai-preview').innerText()).includes('intitle:'));
+ check('operator updates preview', await page.locator('[data-remove-token="operator:intitle:"]').count()===1);
  await page.locator('[data-tab="tactics"]').click();
- check('discover/tactics tools render',(await page.locator('#goai-content').innerText()).length>100);
+ check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
  // No actual remote request: substitute service-worker fetch with a controlled response.
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
+ await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('#goai-translate-text').fill('non-private synthetic text');
  page.once('dialog',d=>d.dismiss());
  await page.locator('#goai-translate').click();
  check('translation rejection produces no fetch',await worker.evaluate(()=>__calls.length)===0);
  page.once('dialog',d=>d.accept());
  await page.locator('#goai-translate').click();
- await page.locator('#goai-translation-result').getByText('CONTROLLED TRANSLATION').waitFor();
+ await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='CONTROLLED TRANSLATION');
  check('consented native background translation works',await worker.evaluate(()=>__calls.length)===1);
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
  await page.locator('[data-tab="tools"]').click();
- check('tools/history render',(await page.locator('#goai-content').innerText()).length>100);
+ check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
  // Wait for queued state bridge commits, then same tab reload restores state.
- await page.waitForTimeout(400);
+ await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'))return;await new Promise(r=>setTimeout(r,50))}throw Error('state not persisted')});
  await page.reload();await launch.waitFor();await launch.click();
  check('native storage.session restores query on reload',await page.locator('#goai-query').inputValue()==='controlled local test');
  await page.keyboard.press('Escape');
