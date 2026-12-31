@@ -3,7 +3,6 @@ on:
   push:
     paths:
       - '.github/workflows/native-firefox.yml'
-      - 'tests/native-firefox.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,8 +12,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # Frozen historical fixture harness for the immutable initial artifact, not the current build.
       - uses: actions/checkout@v7
         with:
+          ref: 5c5ba37818b25639c7ea19fe680c8f60a79eff2c
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
@@ -23,7 +24,11 @@ jobs:
           name: google-master-hub-0.1.0-dev1
           path: exact
       - name: Native Firefox and GeckoDriver
+        env:
+          SOURCE_SHA: 0b6cb588585b21f2be09d148c0dc64e7724a06fa
+          FIREFOX_PACKAGE_SHA: de6d25a77dd9806e734ff7882ad12757bc0f8787d4ee0fa2e93355ef39c4ae77
         run: |
+          echo "$FIREFOX_PACKAGE_SHA  exact/google-master-hub-0.1.0-firefox.zip" | sha256sum -c -
           python -m venv "$RUNNER_TEMP/gmh-selenium"
           "$RUNNER_TEMP/gmh-selenium/bin/pip" install --disable-pip-version-check selenium==4.55.0
           "$RUNNER_TEMP/gmh-selenium/bin/python" tests/native-firefox.py
@@ -38,8 +43,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # Frozen historical fixture harness for the immutable initial artifact, not the current build.
       - uses: actions/checkout@v7
         with:
+          ref: 5c5ba37818b25639c7ea19fe680c8f60a79eff2c
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
