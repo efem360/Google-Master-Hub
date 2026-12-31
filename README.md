@@ -12,11 +12,11 @@
 
 [![Firefox 0.1.0 — in review](https://img.shields.io/badge/Firefox-0.1.0%20In%20review-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#installation)
 [![Edge 0.1.0 Dev.1 — draft](./docs/assets/readme/edge-store.svg)](#installation)
-[![Opera 0.1.0 — draft](https://img.shields.io/badge/Opera-0.1.0%20Draft-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
-[![Chrome Dev.1 — GitHub development package](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/actions/runs/53035882008)
+[![Opera 0.1.0 — in review](https://img.shields.io/badge/Opera-0.1.0%20In%20review-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
+[![Chrome Dev.1 — GitHub development package](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0--only-7C3AED?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
 
-[![Browser stores](./docs/assets/readme/nav-stores.en.svg)](#installation) [![Chrome developer package](./docs/assets/readme/nav-chrome.en.svg)](https://github.com/efem360/Google-Master-Hub/actions/runs/53035882008) [![Features](./docs/assets/readme/nav-features.en.svg)](#modules) [![Help](./docs/assets/readme/nav-help.en.svg)](#troubleshooting)
+[![Browser stores](./docs/assets/readme/nav-stores.en.svg)](#installation) [![Chrome developer package](./docs/assets/readme/nav-chrome.en.svg)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) [![Features](./docs/assets/readme/nav-features.en.svg)](#modules) [![Help](./docs/assets/readme/nav-help.en.svg)](#troubleshooting)
 
 [![Installation](./docs/assets/readme/nav-installation.en.svg)](#installation) [![Screenshots](./docs/assets/readme/nav-screenshots.en.svg)](#screenshots) [![Privacy](./docs/assets/readme/nav-privacy.en.svg)](./PRIVACY.md) [![Developer library](./docs/assets/readme/nav-library.en.svg)](#library)
 
@@ -39,12 +39,12 @@ Google Master Hub brings twelve research and everyday tools into one independent
 
 | Browser | Installation and release status |
 |---|---|
-| **Firefox 140+** | Dedicated MV3 package; Firefox 161 native tests passed. Mozilla submission in review, not published. |
-| **Microsoft Edge** | Chromium package; store draft, not published. |
-| **Opera** | Chromium package; Opera draft, not published. |
-| **Chrome** | Chromium native installation verified in a controlled fixture; no verified Chrome Web Store listing. |
+| **Firefox 140+** | Dedicated MV3 package; Firefox 161 native tests passed. Mozilla 0.1.0 submission in review, not published. |
+| **Microsoft Edge** | Chromium package; Edge listing language completion pending, store draft, not published. |
+| **Opera** | Chromium package; Opera submission with 55 locales in review, not published. |
+| **Chrome** | [GitHub Dev.1 prerelease](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · Chromium native installation verified in a controlled fixture; no verified Chrome Web Store listing. |
 
-Dev.1 is a development baseline, not a production or published store release. Download verified build artifacts from [GitHub Actions](https://github.com/efem360/Google-Master-Hub/actions) when available, or build from source. Only published store listings will be linked here.
+Dev.1 is a public GitHub development prerelease, not a production or published store release. Download the [verified Chrome ZIP, unsigned Firefox XPI and source package](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1), or build from source. Only published store listings will be linked here.
 
 <table><tr><td align="center" width="33%"><img src="./docs/assets/readme/search.svg" width="32" alt=""><br><strong>One panel</strong><br>Search and discover.</td><td align="center" width="33%"><img src="./docs/assets/readme/filters.svg" width="32" alt=""><br><strong>Your queries</strong><br>Refine with operators.</td><td align="center" width="33%"><img src="./docs/assets/readme/history.svg" width="32" alt=""><br><strong>Local control</strong><br>Separate consent and session history.</td></tr></table>
 
@@ -94,7 +94,7 @@ No analytics, tracking beacon, developer-owned data server, or remote executable
 | Controlled native Chromium CI | **20/20** · verified at 5c5ba378; not live Google acceptance |
 | Background security and storage | **12/12** · verified |
 | Adapted UI with controlled bridge | **9/9** · not native extension acceptance |
-| Firefox 161 / separate store publication | Firefox 15/15; Mozilla review, Edge and Opera drafts. |
+| Firefox 161 / separate store publication | Firefox 15/15; Mozilla and Opera review, Edge draft. |
 
 [Verification status](./docs/TEST-STATUS.md) · [CI](https://github.com/efem360/Google-Master-Hub/actions) · [Version history](./CHANGELOG.md)
 

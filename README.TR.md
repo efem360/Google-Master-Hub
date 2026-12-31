@@ -12,11 +12,11 @@
 
 [![Firefox 0.1.0 — incelemede](https://img.shields.io/badge/Firefox-0.1.0%20%C4%B0ncelemede-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#installation)
 [![Edge 0.1.0 Dev.1 — taslak](./docs/assets/readme/edge-store.svg)](#installation)
-[![Opera 0.1.0 — taslak](https://img.shields.io/badge/Opera-0.1.0%20Taslak-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
-[![Chrome Dev.1 — GitHub geliştirici paketi](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/actions/runs/53035882008)
+[![Opera 0.1.0 — incelemede](https://img.shields.io/badge/Opera-0.1.0%20%C4%B0ncelemede-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
+[![Chrome Dev.1 — GitHub geliştirici paketi](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0--only-7C3AED?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
 
-[![Tarayıcı mağazaları](./docs/assets/readme/nav-stores.tr.svg)](#installation) [![Chrome geliştirici paketi](./docs/assets/readme/nav-chrome.tr.svg)](https://github.com/efem360/Google-Master-Hub/actions/runs/53035882008) [![Özellikler](./docs/assets/readme/nav-features.tr.svg)](#modules) [![Yardım](./docs/assets/readme/nav-help.tr.svg)](#troubleshooting)
+[![Tarayıcı mağazaları](./docs/assets/readme/nav-stores.tr.svg)](#installation) [![Chrome geliştirici paketi](./docs/assets/readme/nav-chrome.tr.svg)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) [![Özellikler](./docs/assets/readme/nav-features.tr.svg)](#modules) [![Yardım](./docs/assets/readme/nav-help.tr.svg)](#troubleshooting)
 
 [![Kurulum](./docs/assets/readme/nav-installation.tr.svg)](#installation) [![Ekran görüntüleri](./docs/assets/readme/nav-screenshots.tr.svg)](#screenshots) [![Gizlilik](./docs/assets/readme/nav-privacy.tr.svg)](./PRIVACY.tr.md) [![Geliştirici kitaplığı](./docs/assets/readme/nav-library.tr.svg)](#library)
 
@@ -39,12 +39,12 @@ Google Master Hub, araştırma ve günlük işler için on iki aracı ücretsiz,
 
 | Tarayıcı | Kurulum ve yayın durumu |
 |---|---|
-| **Firefox 140+** | Ayrı MV3 paketi; yerel Firefox 161 testleri geçti. Mozilla mağaza başvurusu incelemede; yayınlanmadı. |
-| **Microsoft Edge** | Chromium paketi; mağaza taslağı hazırlanıyor, yayınlanmadı. |
-| **Opera** | Chromium paketi; Opera taslağı hazırlanıyor, yayınlanmadı. |
-| **Chrome** | Kontrollü ortamda yerel Chromium kurulumu doğrulandı; Chrome mağaza yayını doğrulanmadı. |
+| **Firefox 140+** | Ayrı MV3 paketi; yerel Firefox 161 testleri geçti. Mozilla mağaza başvurusu incelemede (0.1.0); yayınlanmadı. |
+| **Microsoft Edge** | Chromium paketi; Edge dil kayıtlarının tamamlanması bekleniyor, mağaza taslağı; yayınlanmadı. |
+| **Opera** | Chromium paketi; Opera 55 dilli paket başvurusu incelemede; yayınlanmadı. |
+| **Chrome** | [GitHub Dev.1 ön sürümü](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · kontrollü yerel Chromium kurulumu doğrulandı; Chrome mağaza yayını doğrulanmadı. |
 
-Dev.1 geliştirme temelidir; kararlı veya yayımlanmış mağaza sürümü değildir. Doğrulanmış paketleri varsa [GitHub Actions](https://github.com/efem360/Google-Master-Hub/actions) üzerinden indirin veya kaynaktan oluşturun. Yalnız yayımlanmış mağaza bağlantıları burada gösterilir.
+Dev.1 geliştirme ön sürümü GitHub'da yayımlandı; kararlı veya yayımlanmış mağaza sürümü değildir. [Doğrulanmış Chrome ZIP, imzasız Firefox XPI ve kaynak paketi](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) üzerinden indirin veya kaynaktan oluşturun. Yalnız yayımlanmış mağaza bağlantıları burada gösterilir.
 
 <table><tr><td align="center" width="33%"><img src="./docs/assets/readme/search.svg" width="32" alt=""><br><strong>Tek panel</strong><br>Arayın ve keşfedin.</td><td align="center" width="33%"><img src="./docs/assets/readme/filters.svg" width="32" alt=""><br><strong>Sorgularınız</strong><br>Operatörlerle daraltın.</td><td align="center" width="33%"><img src="./docs/assets/readme/history.svg" width="32" alt=""><br><strong>Yerel kontrol</strong><br>Ayrı onay ve oturum geçmişi.</td></tr></table>
 
@@ -94,7 +94,7 @@ Analitik, takip sinyali, geliştirici veri sunucusu veya uzaktan yürütülen ko
 | Kontrollü yerel Chromium CI | **20/20** · 5c5ba378 doğrulandı; canlı Google kabulü değildir |
 | Arka plan güvenlik ve depolama | **12/12** · doğrulandı |
 | Kontrollü köprü ile uyarlanmış arayüz | **9/9** · yerel eklenti kabulü değildir |
-| Firefox 161 / ayrı mağaza yayınları | Firefox 15/15; Mozilla incelemede, Edge ve Opera taslak. |
+| Firefox 161 / ayrı mağaza yayınları | Firefox 15/15; Mozilla ve Opera incelemede, Edge taslak. |
 
 [Doğrulama durumu](./docs/TEST-STATUS.md) · [CI](https://github.com/efem360/Google-Master-Hub/actions) · [Sürüm geçmişi](./CHANGELOG.tr.md)
 
