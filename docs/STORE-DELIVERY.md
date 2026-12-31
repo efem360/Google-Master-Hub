@@ -44,3 +44,5 @@ Download `gmh-opera-handoff-<SHA>`, verify hashes, confirm exact existing [GMH p
 - [Edge Update API v1.1](https://learn.microsoft.com/microsoft-edge/extensions/update/api/using-addons-api?tabs=v1-1), [REST reference](https://learn.microsoft.com/microsoft-edge/extensions/update/api/addons-api-reference)
 - [Opera publishing guide](https://help.opera.com/en/extensions/publishing-guidelines/), [testing](https://help.opera.com/en/extensions/testing/)
 - [Chrome Web Store registration](https://developer.chrome.com/docs/webstore/register/), [Chrome Web Store API v2](https://developer.chrome.com/docs/webstore/using-api/)
+
+Pinned Mozilla add-on ID: `3193636`; initial review version ID `6962316` is a separate object. Automation does not publish before the first approved public listing.

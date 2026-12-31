@@ -1,7 +1,7 @@
 import { createHmac,randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { FIREFOX_GUID,EDGE_ID,stable,releaseGate,probeGate,currentContext } from './gmh-store-gates.mjs';
+import { FIREFOX_GUID,FIREFOX_ID,EDGE_ID,stable,releaseGate,probeGate,currentContext } from './gmh-store-gates.mjs';
 const AMO='https://addons.mozilla.org/api/v5/';const EDGE='https://api.addons.microsoftedge.microsoft.com/v1/products/'+EDGE_ID+'/submissions';
 const need=(ok,m)=>{if(!ok)throw Error(m)};
 const uuid=/^(?:[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
@@ -30,12 +30,12 @@ export async function amoVersionStatus({version,issuer,secret,fetcher=fetch}){
  let publicVerified=false;
  if(status==='public'){
    const p=await(await request(fetcher,AMO+'addons/addon/'+encodeURIComponent(FIREFOX_GUID)+'/','GET',{Accept:'application/json'},undefined,[200])).json();
-   publicVerified=p.guid===FIREFOX_GUID&&p.current_version?.version===version;
+   publicVerified=p.guid===FIREFOX_GUID&&p.id===FIREFOX_ID&&p.current_version?.version===version;
  }
  return {version,status,publicVerified};
 }
 export async function publishAMO({gate,issuer,secret,zip,source,fetcher=fetch,delay=sleep,attempts=24}){
-  need(gate.target==='firefox'&&gate.state.productId===FIREFOX_GUID&&zip?.length&&source?.length,'AMO publish target/package rejected');
+  need(gate.target==='firefox'&&gate.state.productId===FIREFOX_GUID&&gate.state.addonId===FIREFOX_ID&&zip?.length&&source?.length,'AMO publish target/package rejected');
   const getPublic=await request(fetcher,AMO+'addons/addon/'+encodeURIComponent(FIREFOX_GUID)+'/','GET',{Accept:'application/json'},undefined,[200]);
   const listing=await getPublic.json();
   need(listing.guid===FIREFOX_GUID&&listing.id===gate.state.addonId&&listing.current_version?.version===gate.state.currentVersion&&listing.current_version?.license?.slug==='GPL-3.0-only','AMO public listing/GUID/current version/license mismatch');

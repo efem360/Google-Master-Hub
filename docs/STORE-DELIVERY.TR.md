@@ -14,3 +14,5 @@ GitHub Settings → Environments: gmh-firefox-store, gmh-edge-store, gmh-opera-s
 Salt okunur yetki doğrulaması için gmh-firefox-probe / gmh-edge-probe ayrı korumalı main ortamları, exact onay SHA ve manuel probe seçimi gerekir. Mozilla, isteğe bağlı kesin AMO_STATUS_VERSION ile daha önce gönderilmiş sürümün durumunu salt okunur sorgular ve public yanıtı bağımsız herkese açık sürümle doğrular. Edge yalnız gerçek mevcut GMH işleminin durumunu GET ile okuyabilir; mağaza metadata sorgusu veya yeni işlem üretimi yoktur. Hiçbir POST otomatik tekrar edilmez; zaman aşımı/başarısızlıkta resmi panelden gerçek durum kontrol edilir. GitHub Actions dry-run PR ve development dalında yalnız test/ZIP oluşturur; vendor anahtarı yoktur.
 
 Resmî belgeler ve ayrıntılı güvenlik/sürüm kapısı: [STORE-DELIVERY.md](STORE-DELIVERY.md).
+
+Mozilla sabit eklenti kimliği: `3193636`; ilk gönderim sürüm kimliği `6962316` ayrı bir kayıttır. İlk mağaza incelemesi tamamlanmadan otomasyon yayın yapmaz.
