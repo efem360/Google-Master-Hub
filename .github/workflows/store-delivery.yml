@@ -231,6 +231,7 @@ jobs:
           GMH_PROBE_REQUESTED: ${{ inputs.read_only_probe }}
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          AMO_STATUS_VERSION: ${{ vars.AMO_STATUS_VERSION }}
         run: node scripts/gmh-store-api.mjs verify firefox
   edge-read-only:
     needs: preflight

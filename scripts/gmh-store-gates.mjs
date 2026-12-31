@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 export const PROJECT='efem360/Google-Master-Hub';
 export const FIREFOX_GUID='google-master-hub@efem360';
 export const EDGE_ID='d609af73-824d-4089-a5d3-d1b5741ab1ff';
+export const OPERA_ID='311832';
 const sha=/^[a-f0-9]{40}$/;
 const ver=/^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$/;
 const need=(ok,m)=>{if(!ok)throw Error(m)};
@@ -27,7 +28,7 @@ export function releaseGate({env,event,head,main,receipt,target,now=Date.now()})
   need(state.releaseSha===head&&state.releaseTag===tag&&state.listingStatus==='approved-public'&&state.draftStatus==='none'&&greater(receipt.version,state.currentVersion)&&recent(state.verifiedAt,now),'Fresh public-listing/no-pending-draft/increasing-version attestation required');
   if(target==='firefox')need(state.productId===FIREFOX_GUID&&Number.isSafeInteger(state.addonId)&&state.addonId>0,'Firefox add-on identity mismatch');
   if(target==='edge')need(state.productId===EDGE_ID,'Edge product identity mismatch');
-  if(target==='opera')need(typeof state.productId==='string'&&/^[1-9]\d*$/.test(state.productId)&&state.productId!=='311788','Opera must be reviewed GMH package, never YTMH');
+  if(target==='opera')need(state.productId===OPERA_ID,'Opera must be reviewed GMH package, never YTMH');
   return{head,tag,version:receipt.version,state,target};
 }
 export function probeGate({env,head,main,target}){
