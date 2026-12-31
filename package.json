@@ -2,7 +2,7 @@
   "name": "google-master-hub",
   "version": "0.1.0",
   "private": true,
-  "description": "Native browser extension migration \u00b7 Dev.1",
+  "description": "Advanced Google Search, research, translation and everyday tools in one smart dashboard.",
   "license": "GPL-3.0-only",
   "scripts": {
     "build": "python3 scripts/build.py",

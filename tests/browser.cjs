@@ -17,7 +17,8 @@ try {
  await context.route('https://www.google.com.tr/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Controlled Google Turkey page</title><h1>Search fixture</h1>'}));
  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:20000});
  check('actual Chromium MV3 worker',worker.url().startsWith('chrome-extension://'));
- check('native localized manifest loaded',await worker.evaluate(()=>chrome.i18n.getMessage('extensionName')==='Google Master Hub'&&chrome.i18n.getMessage('extensionDescription').includes('Gülşen Kalender')&&chrome.i18n.getMessage('extensionDescription').includes('Kemal Kalender')));
+ const summaries=JSON.parse(fs.readFileSync(path.join(root,'docs/metadata-short-descriptions.json'),'utf8'));
+ check('native localized product metadata matches approved summary',await worker.evaluate(allowed=>chrome.i18n.getMessage('extensionName')==='Google Master Hub'&&allowed.includes(chrome.i18n.getMessage('extensionDescription')),Object.values(summaries)));
  const page=context.pages()[0];const errs=[];page.on('pageerror',e=>errs.push(e.message));
  await page.goto('https://www.google.com/');
  const launch=page.locator('#goai-launch');await launch.waitFor({timeout:15000});
