@@ -1,4 +1,4 @@
-<div align="center"><img src="./assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></div>
+<div align="center"><a href="../README.md"><img src="./assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></a></div>
 
 # Native migration plan · 0.1.0 Dev.1
 

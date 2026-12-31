@@ -1,4 +1,4 @@
-<div align="center"><img src="./docs/assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></div>
+<div align="center"><a href="./README.md"><img src="./docs/assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></a></div>
 
 # Contributing / Katkıda bulunma
 

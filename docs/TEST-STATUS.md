@@ -1,4 +1,4 @@
-<div align="center"><img src="./assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></div>
+<div align="center"><a href="../README.md"><img src="./assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></a></div>
 
 > **Current store status — 1 January 2027 (Türkiye time):** Mozilla Firefox and Opera initial submissions are in review; Microsoft Edge listing remains a draft. No public store availability is claimed. The dated test evidence below is the original verification snapshot and remains unchanged.
 
