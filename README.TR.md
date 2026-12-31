@@ -153,14 +153,14 @@ Tarayıcı/sürüm, modül, beklenen ve gerçekleşen davranış ile tekrar adı
 
 ## Lisans ve yazarlar
 
-[GNU General Public License v3.0 — GPL-3.0-only](./LICENSE). İlk oluşturucu: Gülşen Kalender. Devam geliştirme: Gülşen'in izniyle Kemal Kalender (efem360). Her iki hak ve tarihsel kaynak bildirimi korunur. Google ile resmî bağlılık iddia edilmez; marka hakları ayrıdır. [AUTHORS](./AUTHORS.md)
+[GNU General Public License v3.0 — GPL-3.0-only](./LICENSE). Proje sahibi ve yürütücüsü: [Kemal Kalender (efem360)](https://github.com/efem360). Katkı ve kaynak bildirimleri: [AUTHORS](./AUTHORS.md) · [Üçüncü taraf bildirimleri](./THIRD-PARTY-NOTICES.md). Google ile resmî bağlılık iddia edilmez; marka hakları ayrıdır.
 
 ---
 
 <div align="center">
 
-**[Gülşen Kalender](https://github.com/gulsenkalender) · [Kemal Kalender / efem360](https://github.com/efem360)**
+**[Kemal Kalender / efem360](https://github.com/efem360)**
 
-[Resmî portföy](https://efem360.github.io/) · [GitHub](https://github.com/efem360/Google-Master-Hub) · [YouTube Master Hub](https://github.com/efem360/YouTube-Master-Hub)
+[Resmî portföy](https://efem360.github.io/) · [GitHub](https://github.com/efem360/Google-Master-Hub)
 
 </div>

@@ -1,15 +1,15 @@
-# Authors and contribution rights / Yazarlar ve katkı hakları
+# Authors and contributors / Yazarlar ve katkılar
 
 ## English
 
-- **Gülşen Kalender** — [gulsenkalender](https://github.com/gulsenkalender), original creator of the Google Control Panel project.
-- **Kemal Kalender** — [efem360](https://github.com/efem360), continued development and maintenance with Gülşen's permission; native Google Master Hub migration.
+- **Project owner and maintainer:** [Kemal Kalender (efem360)](https://github.com/efem360).
+- **Contributor:** [Gülşen Kalender (gulsenkalender)](https://github.com/gulsenkalender).
 
-This provenance is confirmed by the project maintainer. Rights in both contributors' respective contributions are preserved under the project's GPL-3.0-only distribution. This does not retroactively rewrite Git commit history or imply that either person authored any particular commit not actually attributed to them. The pinned Google Control Panel 4.2.0 source archive is kept byte-for-byte; its existing author/copyright notice remains as part of that historical record.
+Contributor and source attribution notices are retained in the source and Git history. See [LICENSE](./LICENSE) and [THIRD-PARTY-NOTICES](./THIRD-PARTY-NOTICES.md).
 
 ## Türkçe
 
-- **Gülşen Kalender** — [gulsenkalender](https://github.com/gulsenkalender), Google Control Panel projesinin ilk oluşturucusu.
-- **Kemal Kalender** — [efem360](https://github.com/efem360), Gülşen'in izniyle geliştirmeyi ve bakımı sürdüren, yerel Google Master Hub taşımasını yürüten geliştirici.
+- **Proje sahibi ve yürütücüsü:** [Kemal Kalender (efem360)](https://github.com/efem360).
+- **Katkı sağlayan:** [Gülşen Kalender (gulsenkalender)](https://github.com/gulsenkalender).
 
-Proje geçmişi proje sorumlusu tarafından doğrulanmıştır. İki katkı sahibinin kendi katkıları üzerindeki hakları GPL-3.0-only dağıtımı altında korunur. Bu kayıt geçmişteki Git commit yazarlarını değiştirmez veya doğrulanmamış bir commit yazarlığı oluşturmaz. Arşivlenen Google Control Panel 4.2.0 kaynağı birebir saklanır; önceki author/telif bildirimi tarihsel kayıtta aynen kalır.
+Katkı ve kaynak atıf bildirimleri kaynak kodda ve Git geçmişinde korunur. [Lisans](./LICENSE) · [Üçüncü taraf bildirimleri](./THIRD-PARTY-NOTICES.md).

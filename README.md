@@ -153,14 +153,14 @@ Include browser/version, affected module, expected and actual behavior and repro
 
 ## License and authors
 
-[GNU General Public License v3.0 — GPL-3.0-only](./LICENSE). Original creator: Gülşen Kalender. Continued development: Kemal Kalender (efem360), with Gülşen's permission. Both rights and historical source notices remain intact. No official affiliation with Google is claimed; trademark rights are separate. [AUTHORS](./AUTHORS.md)
+[GNU General Public License v3.0 — GPL-3.0-only](./LICENSE). Project owner and maintainer: [Kemal Kalender (efem360)](https://github.com/efem360). Contributor credits and source notices: [AUTHORS](./AUTHORS.md) · [Third-party notices](./THIRD-PARTY-NOTICES.md). No official affiliation with Google is claimed; trademark rights are separate.
 
 ---
 
 <div align="center">
 
-**[Gülşen Kalender](https://github.com/gulsenkalender) · [Kemal Kalender / efem360](https://github.com/efem360)**
+**[Kemal Kalender / efem360](https://github.com/efem360)**
 
-[Official portfolio](https://efem360.github.io/) · [GitHub](https://github.com/efem360/Google-Master-Hub) · [YouTube Master Hub](https://github.com/efem360/YouTube-Master-Hub)
+[Official portfolio](https://efem360.github.io/) · [GitHub](https://github.com/efem360/Google-Master-Hub)
 
 </div>
