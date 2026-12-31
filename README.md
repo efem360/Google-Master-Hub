@@ -147,7 +147,7 @@ No analytics, tracking beacon, developer-owned data server, or remote executable
 
 ## Support and contributions
 
-[Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) · [Issues](https://github.com/efem360/Google-Master-Hub/issues)
+[Support and contact](./SUPPORT.md#english) · [Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) · [Issues](https://github.com/efem360/Google-Master-Hub/issues)
 
 Include browser/version, affected module, expected and actual behavior and reproduction steps. Remove personal data before posting. Security reports follow the security guide.
 

@@ -147,7 +147,7 @@ Analitik, takip sinyali, geliştirici veri sunucusu veya uzaktan yürütülen ko
 
 ## Destek ve katkılar
 
-[Davranış kuralları](./CODE_OF_CONDUCT.md) · [Katkı](./CONTRIBUTING.md) · [Güvenlik](./SECURITY.md) · [Sorunlar](https://github.com/efem360/Google-Master-Hub/issues)
+[Destek ve iletişim](./SUPPORT.md#türkçe) · [Davranış kuralları](./CODE_OF_CONDUCT.md) · [Katkı](./CONTRIBUTING.md) · [Güvenlik](./SECURITY.md) · [Sorunlar](https://github.com/efem360/Google-Master-Hub/issues)
 
 Tarayıcı/sürüm, modül, beklenen ve gerçekleşen davranış ile tekrar adımlarını ekleyin. Paylaşmadan önce kişisel verileri kaldırın. Güvenlik bildirimleri güvenlik rehberine göre yapılır.
 
