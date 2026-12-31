@@ -5,8 +5,9 @@ const fs=require('node:fs');
 (async()=>{
 const root=path.resolve(__dirname,'..');
 const dir=path.join(root,'dist/chrome');
+fs.mkdirSync(path.join(root,'native-evidence'),{recursive:true});
 const context=await chromium.launchPersistentContext(path.join(root,'test-profile'),{
- ...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{channel:'chromium'}),headless:true,viewport:{width:1280,height:900},
+ ...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{channel:'chromium'}),headless:true,viewport:{width:1280,height:800},
  ignoreDefaultArgs:['--disable-extensions'],args:['--no-sandbox','--disable-extensions-except='+dir,'--load-extension='+dir,'--disable-background-networking']
 });
 let n=0;
@@ -16,6 +17,7 @@ try {
  await context.route('https://www.google.com.tr/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Controlled Google Turkey page</title><h1>Search fixture</h1>'}));
  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:20000});
  check('actual Chromium MV3 worker',worker.url().startsWith('chrome-extension://'));
+ check('native localized manifest loaded',await worker.evaluate(()=>chrome.i18n.getMessage('extensionName')==='Google Master Hub'&&chrome.i18n.getMessage('extensionDescription').includes('Gülşen Kalender')&&chrome.i18n.getMessage('extensionDescription').includes('Kemal Kalender')));
  const page=context.pages()[0];const errs=[];page.on('pageerror',e=>errs.push(e.message));
  await page.goto('https://www.google.com/');
  const launch=page.locator('#goai-launch');await launch.waitFor({timeout:15000});
@@ -25,6 +27,11 @@ try {
  check('existing visual panel opens',await page.locator('#goai-panel').isVisible());
  const color=await page.locator('#goai-panel').evaluate(x=>getComputedStyle(x).backgroundColor);
  check('original background style applied',color==='rgb(16, 22, 38)');
+ for(const tab of ['search','tactics','translate','tools']){
+ await page.locator('#goai-root [data-tab="'+tab+'"]').click();
+ await page.screenshot({path:path.join(root,'native-evidence','chromium-'+tab+'-1280x800.png')});
+ }
+ await page.locator('#goai-root [data-tab="search"]').click();
  const q=page.locator('#goai-query');await q.fill('controlled local test');
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();
@@ -60,6 +67,8 @@ try {
  const mobile=await context.newPage();await mobile.setViewportSize({width:350,height:720});await mobile.goto('https://www.google.com.tr/');await mobile.locator('#goai-launch').click();
  const box=await mobile.locator('#goai-panel').boundingBox();
  check('mobile panel fits width',box.x>=0&&box.x+box.width<=350);
+ await mobile.setViewportSize({width:612,height:408});
+ await mobile.screenshot({path:path.join(root,'native-evidence','chromium-search-612x408.png')});
  await mobile.close();
  const excluded=await context.newPage();await excluded.goto('https://www.google.com/sorry/index');await excluded.waitForTimeout(300);
  check('excluded challenge page not injected',await excluded.locator('#goai-root').count()===0);await excluded.close();

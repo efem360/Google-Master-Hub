@@ -25,10 +25,51 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund --package-lock=false
           npx --no-install playwright install --with-deps chromium
       - run: npm run test:browser
-      - name: Upload tested Chromium and built Firefox package (Firefox native verification pending)
+      - name: Record package hashes
+        run: (cd dist && sha256sum *.zip > SHA256SUMS)
+      - name: Upload tested Chromium and built Firefox package
         uses: actions/upload-artifact@v7.0.2
         with:
           name: google-master-hub-0.1.0-dev1
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload native Chromium screenshots
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: gmh-native-localized-chromium-evidence
+          path: native-evidence/
+          if-no-files-found: error
+          retention-days: 14
+  firefox-native:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: google-master-hub-0.1.0-dev1
+          path: exact
+      - name: Verify exact package checksum and native Firefox
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          EXPECT_LOCALIZED: "1"
+        run: |
+          (cd exact && sha256sum -c SHA256SUMS)
+          export FIREFOX_PACKAGE_SHA="$(grep 'firefox.zip$' exact/SHA256SUMS | awk '{print $1}')"
+          python -m venv "$RUNNER_TEMP/gmh-selenium"
+          "$RUNNER_TEMP/gmh-selenium/bin/pip" install --disable-pip-version-check selenium==4.55.0
+          "$RUNNER_TEMP/gmh-selenium/bin/python" tests/native-firefox.py
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gmh-native-localized-firefox-evidence
+          path: native-evidence/
+          if-no-files-found: warn
           retention-days: 14

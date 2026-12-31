@@ -45,6 +45,8 @@ for browser in ('chrome','firefox'):
     dist.mkdir(parents=True,exist_ok=True)
     shutil.copytree(P/'src',dist/'src',dirs_exist_ok=True)
     shutil.copytree(P/'icons',dist/'icons',dirs_exist_ok=True)
+    shutil.copytree(P/'_locales',dist/'_locales',dirs_exist_ok=True)
+    if browser=='firefox': shutil.copytree(P/'_locales-firefox',dist/'_locales',dirs_exist_ok=True)
     for name in ('LICENSE','AUTHORS.md','PRIVACY.md'):
         shutil.copy2(P/name,dist/name)
     manifest=json.loads((P/f'manifest.{browser}.json').read_text())

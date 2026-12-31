@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Google Master Hub",
+  "name": "__MSG_extensionName__",
   "version": "0.1.0",
-  "description": "Native Google Search toolkit by Kemal Kalender · efem360.",
+  "description": "__MSG_extensionDescription__",
   "permissions": [
     "storage"
   ],
@@ -37,7 +37,7 @@
     }
   ],
   "action": {
-    "default_title": "Google Master Hub",
+    "default_title": "__MSG_extensionName__",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -75,5 +75,6 @@
   "options_ui": {
     "page": "src/options.html",
     "open_in_tab": true
-  }
+  },
+  "default_locale": "tr"
 }

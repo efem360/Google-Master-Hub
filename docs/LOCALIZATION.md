@@ -1,0 +1,5 @@
+# Native localization / Yerel dil desteği
+
+Default metadata language: Turkish (`tr`), English (`en`) and other genuine alternative languages. All 55 locales listed in the official Chromium i18n documentation are bundled, including regional variants. Firefox bundles the same 55 and Khmer (`km`) separately (official Firefox language packs list Khmer); Chromium does not list Khmer, so no unsupported Chromium locale is shipped. The existing Khmer choice in the application is preserved. These are translated browser manifest descriptions, not claims of 55 fully populated marketplace listings. Store listing localization must be verified in each portal separately. The original in-page panel UI is preserved, including its existing default and language package mechanism.
+
+Official sources: https://developer.chrome.com/docs/extensions/reference/api/i18n ; https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Internationalization ; https://addons.mozilla.org/en-US/firefox/language-tools/
