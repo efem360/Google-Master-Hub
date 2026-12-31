@@ -2,11 +2,11 @@
 
 <img src="./docs/assets/readme/hero.tr.svg" width="1040" alt="Google Master Hub — Google Arama'yı kendi çalışma biçiminize uyarlayın. Kavramsal kontrol çizimi.">
 
-# efem360 Google Master Hub
+# Google Master Hub
 
 [![English](./docs/assets/readme/lang-en.svg)](./README.md) [![Türkçe](./docs/assets/readme/lang-tr.svg)](./README.TR.md)
 
-### Google Arama çalışma biçiminize uyum sağlasın.
+### Google deneyiminizi bir üst seviyeye taşıyın.
 
 **Arama · Araştırma · Yapay zekâ kısayolları · Günlük araçlar**
 
@@ -29,9 +29,32 @@
 
 <a id="purpose"></a>
 
-## Tek panel, kendi Google Arama deneyiminiz
+## Google deneyiminizi bir üst seviyeye taşıyın.
 
-Google Master Hub, araştırma ve günlük işler için on iki aracı ücretsiz, bağımsız ve açık kaynaklı tek bir yerel tarayıcı eklentisinde birleştirir. Google Control Panel 4.2.0'ın devamıdır; özgün kayan paneli, renkleri, sekmeleri ve dil sistemini korur. İlk oluşturucu [Gülşen Kalender](https://github.com/gulsenkalender); onun izniyle geliştirmeyi sürdüren ve yerel eklentiye taşıyan [Kemal Kalender / efem360](https://github.com/efem360). Her iki katkı sahibinin hakları [AUTHORS](./AUTHORS.md) kaydında korunur.
+Aradığınız bilgiye daha hızlı ulaşın, araştırmalarınızı derinleştirin ve günlük işlemlerinizi tek bir akıllı kontrol panelinden yönetin. Google Master Hub, gelişmiş arama seçeneklerini, keşif araçlarını ve günlük ihtiyaçlarınıza yönelik pratik özellikleri Google Arama deneyiminizle buluşturur.
+
+### Google Master Hub ile neler yapabilirsiniz?
+
+- 🔍 **Gelişmiş arama:** Belirli web sitelerinde, dosya türlerinde, tarih aralıklarında, ülkelerde ve dillerde arama yapın. Karmaşık arama operatörlerini ezberlemeden daha isabetli sonuçlara ulaşın.
+- 🌐 **Keşif ve araştırma:** Araştırma kaynaklarına, yapay zekâ araçlarına, Google hizmetlerine ve futbol dünyasına tek panelden erişin.
+- 🌍 **Çeviri ve dönüşüm:** Metinleri farklı dillere çevirin, güncel döviz kurlarını sorgulayın ve birim dönüşümlerine kolayca ulaşın.
+- ✈️ **Seyahat planlama:** Uçuş ve otel aramalarınızı Google Travel üzerinden birkaç adımda başlatın.
+- 🗂️ **Arama geçmişi:** Oturumunuzdaki aramaları düzenli tutun, yeniden erişin ve ihtiyaç duyduğunuzda dışarı aktarın.
+- ⚙️ **Pratik araçlar:** Tarayıcı ve sistem bilgilerinize ulaşın, ihtiyaç duyduğunuz araçları arama deneyiminizden ayrılmadan kullanın.
+
+### Neden Google Master Hub?
+
+- Daha az sekme, daha düzenli çalışma.
+- Sade, modern ve kullanıcı dostu arayüz.
+- Çok dilli kullanım deneyimi.
+- Gelişmiş özelliklere kolay erişim.
+- Gizliliği ön planda tutan, izleme ve geliştirici analitiği içermeyen açık kaynak yapı.
+
+Harici çeviri ve ağ bilgisi sorguları gibi isteğe bağlı işlemler yalnızca sizin seçiminizle çalışır.
+
+İster öğrenci, araştırmacı, geliştirici veya profesyonel olun, ister günlük hayatınızda Google'ı daha verimli kullanmak isteyin; Google Master Hub ihtiyacınız olan araçları bir araya getirir.
+
+**Daha akıllı arayın. Daha hızlı keşfedin. Zamanınızı verimli kullanın.**
 
 <a id="installation"></a>
 

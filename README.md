@@ -2,11 +2,11 @@
 
 <img src="./docs/assets/readme/hero.en.svg" width="1040" alt="Google Master Hub — Make Google Search fit the way you work. Conceptual control illustration.">
 
-# efem360 Google Master Hub
+# Google Master Hub
 
 [![English](./docs/assets/readme/lang-en.svg)](./README.md) [![Türkçe](./docs/assets/readme/lang-tr.svg)](./README.TR.md)
 
-### Make Google Search fit the way you work.
+### Take your Google experience to the next level.
 
 **Search · Research · AI shortcuts · Everyday utilities**
 
@@ -29,9 +29,32 @@
 
 <a id="purpose"></a>
 
-## One panel, your Google Search experience
+## Take your Google experience to the next level.
 
-Google Master Hub brings twelve research and everyday tools into one independent, free and open-source native browser extension. It succeeds Google Control Panel 4.2.0, preserving the original floating panel, color palette, tabs and language system. Original creator [Gülşen Kalender](https://github.com/gulsenkalender); continued development and native migration by [Kemal Kalender / efem360](https://github.com/efem360) with her permission. Both contributors’ rights are preserved in [AUTHORS](./AUTHORS.md).
+Google Master Hub brings advanced search options, discovery tools and practical everyday features to Google Search. Find the information you need faster, deepen your research and manage everyday tasks from one smart dashboard.
+
+### What can you do with Google Master Hub?
+
+- 🔍 **Advanced search:** Search within specific websites, file types, date ranges, countries and languages. Get more accurate results without memorizing complex search operators.
+- 🌐 **Discovery and research:** Access research resources, AI tools, Google services and football from one panel.
+- 🌍 **Translation and conversion:** Translate text, look up current exchange rates and easily access unit conversion.
+- ✈️ **Travel planning:** Launch flight and hotel searches via Google Travel in a few steps.
+- 🗂️ **Search history:** Keep session searches organized, revisit and export them when needed.
+- ⚙️ **Practical tools:** Access browser and system information and use essential tools without leaving search.
+
+### Why Google Master Hub?
+
+- Fewer tabs, more organized work.
+- Clean, modern, user-friendly interface.
+- Multilingual experience.
+- Easy access to advanced features.
+- Privacy-first open-source design with no tracking or developer analytics.
+
+Optional external translation and network-information lookups run only at your choice.
+
+Whether you are a student, researcher, developer or professional, or simply want to use Google more effectively every day, Google Master Hub brings the tools you need together.
+
+**Search smarter. Discover faster. Use your time efficiently.**
 
 <a id="installation"></a>
 
