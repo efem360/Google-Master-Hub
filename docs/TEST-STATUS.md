@@ -1,4 +1,11 @@
+<div align="center"><img src="./assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></div>
+
 # Dev.1 verification status · 31 December 2026
+
+[English](../README.md) · [Türkçe](../README.TR.md)
+
+---
+
 
 Actual cloud execution:
 - Git blob identity ba54d6d2cec2c3d8f9a1e94c51bacaef180d6f57: verified.
@@ -11,3 +18,10 @@ Actual cloud execution:
 - Browser-store submission/public listing: not performed. No claim that Dev.1 is production-ready.
 
 The public source repository documents a development baseline. Test fixture results are not evidence of live external service availability.
+
+## Hosted CI evidence
+
+Exact rights build `0b6cb588`: native Chromium 19/19 and background security 10/10 passed; this supersedes the initial local Chromium install blocker for the hosted fixture only. Firefox/Edge/Opera native acceptance and actual store visibility are separate. [Current CI](https://github.com/efem360/Google-Master-Hub/actions).
+
+
+- [Native Chromium screenshot evidence](https://github.com/efem360/Google-Master-Hub/actions/runs/53034899252), 19/19; Firefox installed and 9 local checks passed before confirm timeout, overall gate incomplete. No cross-browser or store claim.

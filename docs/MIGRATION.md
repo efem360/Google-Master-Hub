@@ -1,4 +1,11 @@
+<div align="center"><img src="./assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></div>
+
 # Native migration plan · 0.1.0 Dev.1
+
+[English](../README.md) · [Türkçe](../README.TR.md)
+
+---
+
 
 Pinned upstream blob ba54d6d2cec2c3d8f9a1e94c51bacaef180d6f57 (Google Control Panel 4.2.0, greasyfork-stable). Build hashes the exact original source using Git blob format before deterministic adaptation. Project provenance: Gülşen Kalender originally created the project, and Kemal Kalender continued its development with her permission. Both contribution rights are preserved. The exact 4.2.0 archived source retains its historical author/copyright fields unmodified. See AUTHORS.md. Reference architecture: YouTube Master Hub main commit 9b33aebd3ade041766672c02c1ce0d2e0138e37345563fdb158c1acf63b53c70; only architectural inspiration, not merged product features.
 
@@ -12,3 +19,4 @@ Pinned upstream blob ba54d6d2cec2c3d8f9a1e94c51bacaef180d6f57 (Google Control Pa
 - Transition: preserve exact upstream file, license and commit history in source archive; verify native extension against baseline, then review original publication withdrawal/removal separately. Do not delete or withdraw a functioning old distribution before verified migration.
 
 Official API references: https://developer.chrome.com/docs/extensions/develop/concepts/network-requests ; https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/storage/session ; https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/
+

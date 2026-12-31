@@ -1,43 +1,140 @@
-# ✦ Google Master Hub
+<div align="center">
 
-**Native browser extension · v0.1.0 Dev.1 baseline**
-[Gülşen Kalender](https://github.com/gulsenkalender) (original creator) · [Kemal Kalender / efem360](https://github.com/efem360) (continued development) · [Official portfolio](https://efem360.github.io/) · [Türkçe](README.TR.md)
+<img src="./docs/assets/readme/hero.en.svg" width="1040" alt="Google Master Hub — Your search. Your tools. One hub.">
 
-Google Master Hub is the independent successor to efem360 Google Control Panel 4.2.0. The original project was created by Gülşen Kalender; Kemal Kalender continued development with her permission. Both contributors’ rights are preserved; see [AUTHORS](AUTHORS.md). The original floating Google interface, colors, tabs, language system and behavior are preserved in the native migration. The code is in development; this repository is not a claim of store availability.
+# efem360 Google Master Hub
 
-## 12 modules
-| Module | Purpose |
+[![English](./docs/assets/readme/lang-en.svg)](./README.md) [![Türkçe](./docs/assets/readme/lang-tr.svg)](./README.TR.md)
+
+### Make Google Search fit the way you work.
+
+**Search · Research · AI shortcuts · Everyday utilities**
+
+[![Development baseline](https://img.shields.io/badge/Version-0.1.0%20Dev.1-67E8F9?style=for-the-badge)](https://github.com/efem360/Google-Master-Hub/actions) [![GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-7C3AED?style=for-the-badge)](./LICENSE)
+
+[![firefox](./docs/assets/readme/browser-firefox.en.svg)](#installation) [![edge](./docs/assets/readme/browser-edge.en.svg)](#installation) [![opera](./docs/assets/readme/browser-opera.en.svg)](#installation) [![chrome](./docs/assets/readme/browser-chrome.en.svg)](#installation)
+
+[![Browser stores](./docs/assets/readme/nav-stores.en.svg)](#installation) [![Developer package](./docs/assets/readme/nav-chrome.en.svg)](#installation) [![Features](./docs/assets/readme/nav-features.en.svg)](#modules) [![Help](./docs/assets/readme/nav-help.en.svg)](#troubleshooting)
+
+[![Installation](./docs/assets/readme/nav-installation.en.svg)](#installation) [![Screenshots](./docs/assets/readme/nav-screenshots.en.svg)](#screenshots) [![Privacy](./docs/assets/readme/nav-privacy.en.svg)](./PRIVACY.md) [![Developer library](./docs/assets/readme/nav-library.en.svg)](#library)
+
+[![Report a bug](./docs/assets/readme/nav-bug.en.svg)](https://github.com/efem360/Google-Master-Hub/issues/new?title=%5BBug%5D%20) [![Request feature](./docs/assets/readme/nav-feature.en.svg)](https://github.com/efem360/Google-Master-Hub/issues/new?title=%5BFeature%5D%20) [![Star the project](./docs/assets/readme/nav-star.en.svg)](https://github.com/efem360/Google-Master-Hub)
+
+</div>
+
+---
+
+<a id="purpose"></a>
+
+## One panel, your Google Search experience
+
+Google Master Hub brings twelve research and everyday tools into one independent, free and open-source native browser extension. It succeeds Google Control Panel 4.2.0, preserving the original floating panel, color palette, tabs and language system. Original creator [Gülşen Kalender](https://github.com/gulsenkalender); continued development and native migration by [Kemal Kalender / efem360](https://github.com/efem360) with her permission. Both contributors’ rights are preserved in [AUTHORS](./AUTHORS.md).
+
+<a id="installation"></a>
+
+## 🚀 Get started
+
+| Browser | Installation and release status |
 |---|---|
-| Advanced Google Search | Visual operator/logic query builder |
-| Advanced Filters | Domain, path, file format, date, country, language and results |
-| Discover | Curated research shortcuts |
-| Football | Google search shortcuts for football |
-| AI Center | Explicit links to AI services |
-| Translation | Optional user-confirmed text translation |
-| Currency | Optional public rates or a direct Google conversion search |
-| Flight | Google Travel flight query |
-| Hotel | Google Travel hotel query |
-| System | Local device/browser information; optional public-IP lookup |
-| History | Tab-session records and explicit export |
-| Google Tools | Explicit app/account links |
+| **Firefox 140+** | Dedicated MV3 package; native acceptance and store status pending. |
+| **Microsoft Edge** | Chromium package; independent native acceptance and store preparation. |
+| **Opera** | Chromium package; independent native acceptance and store preparation. |
+| **Chrome** | Chromium native installation verified in a controlled fixture; no verified Chrome Web Store listing. |
 
-## Development status
-- Chromium MV3 service worker manifest and Firefox MV3 background script manifest.
-- Chrome, Edge and Opera use the Chromium package; Firefox uses its own package. Native/browser-store acceptance must be tested independently. No browser store release announced yet.
-- Extensions use no Tampermonkey API, no analytics, no tracking beacon and no remotely loaded executable code.
-- Translation text and public IP are requested only after feature consent; Firefox users also enable optional permissions in extension preferences. Public FX data transmits no amount/history. No migration of private userscript history.
-- Google Search scope is the exact existing two domains, www.google.com and www.google.com.tr. CAPTCHA and sorry paths excluded.
-- The original userscript remains available until independent install/functional verification and safe transition.
+Dev.1 is a development baseline, not a production or published store release. Download verified build artifacts from [GitHub Actions](https://github.com/efem360/Google-Master-Hub/actions) when available, or build from source. Only published store listings will be linked here.
 
-## Build & test
+<table><tr><td align="center" width="33%"><img src="./docs/assets/readme/search.svg" width="32" alt=""><br><strong>One panel</strong><br>Search and discover.</td><td align="center" width="33%"><img src="./docs/assets/readme/filters.svg" width="32" alt=""><br><strong>Your queries</strong><br>Refine with operators.</td><td align="center" width="33%"><img src="./docs/assets/readme/history.svg" width="32" alt=""><br><strong>Local control</strong><br>Separate consent and session history.</td></tr></table>
 
-    python3 scripts/build.py
-    npm run check
-    npm test
-    npm install
-    npx playwright install chromium
-    npm run test:browser
+1. Open www.google.com or www.google.com.tr.
+2. Use the extension toolbar action to open or close the floating panel.
+3. Choose a tab and module. Optional external services ask for confirmation.
 
-Load dist/chrome as unpacked via Chrome/Edge/Opera extension developer mode; Firefox temporary install via about:debugging → This Firefox → Load Temporary Add-on → dist/firefox/manifest.json. Disable the old userscript on the same page to avoid duplicate UI; enabling both intentionally prevents duplicate root injection but is not supported as a parallel install.
+Chromium: extract ZIP, open the browser’s extensions page, enable Developer mode and load the folder containing manifest.json. Firefox: about:debugging → This Firefox → Load Temporary Add-on → dist/firefox/manifest.json. Disable the old userscript on the same page. Do not treat temporary/unsigned installation as a public release.
 
-See [migration plan](docs/MIGRATION.md), [privacy](PRIVACY.md), and [test status](docs/TEST-STATUS.md). GPL-3.0-only; full license in LICENSE. Source provenance pinned in vendor/google-control-panel-4.2.0.js.
+[Build from source](./docs/DEVELOPMENT.md)
+
+<a id="modules"></a>
+
+## 🎨 Make it your own
+
+<table>
+<tr><td width="50%" valign="top"><img src="./docs/assets/readme/search.svg" width="48" height="48" alt=""><h3>01 · Advanced Google Search</h3><p>Build operator/logic queries visually.</p></td><td width="50%" valign="top"><img src="./docs/assets/readme/filters.svg" width="48" height="48" alt=""><h3>02 · Advanced filters</h3><p>Domain, path, file type, date, country and language.</p></td></tr>
+<tr><td width="50%" valign="top"><img src="./docs/assets/readme/discover.svg" width="48" height="48" alt=""><h3>03 · Discover</h3><p>Curated research shortcuts.</p></td><td width="50%" valign="top"><img src="./docs/assets/readme/football.svg" width="48" height="48" alt=""><h3>04 · Football</h3><p>Search shortcuts for football.</p></td></tr>
+<tr><td width="50%" valign="top"><img src="./docs/assets/readme/ai.svg" width="48" height="48" alt=""><h3>05 · AI Center</h3><p>Open AI services with explicit links.</p></td><td width="50%" valign="top"><img src="./docs/assets/readme/translation.svg" width="48" height="48" alt=""><h3>06 · Translation</h3><p>Optional, user-confirmed translation.</p></td></tr>
+<tr><td width="50%" valign="top"><img src="./docs/assets/readme/currency.svg" width="48" height="48" alt=""><h3>07 · Currency</h3><p>Optional public rates or Google conversion.</p></td><td width="50%" valign="top"><img src="./docs/assets/readme/flight.svg" width="48" height="48" alt=""><h3>08 · Flight</h3><p>Compose Google Travel flight queries.</p></td></tr>
+<tr><td width="50%" valign="top"><img src="./docs/assets/readme/hotel.svg" width="48" height="48" alt=""><h3>09 · Hotel</h3><p>Compose Google Travel hotel queries.</p></td><td width="50%" valign="top"><img src="./docs/assets/readme/system.svg" width="48" height="48" alt=""><h3>10 · System</h3><p>Local device details; optional public-IP lookup.</p></td></tr>
+<tr><td width="50%" valign="top"><img src="./docs/assets/readme/history.svg" width="48" height="48" alt=""><h3>11 · History</h3><p>Tab-session records and explicit export.</p></td><td width="50%" valign="top"><img src="./docs/assets/readme/tools.svg" width="48" height="48" alt=""><h3>12 · Google Tools</h3><p>Explicit app and account links.</p></td></tr>
+</table>
+
+The panel is scoped to two exact Google Search origins. Links may open third-party services; the extension does not provide their paid services or claim their availability. See the privacy and permissions guide.
+
+<a id="screenshots"></a>
+
+## Screenshots and interface
+
+The original interface is preserved. The banner above is a conceptual illustration, not a screenshot. Actual browser screenshots will be linked from verified native test artifacts; no simulated store images are presented as evidence.
+
+[Native evidence and CI artifacts](https://github.com/efem360/Google-Master-Hub/actions/runs/53034899252)
+
+## Privacy and user control
+
+No analytics, tracking beacon, developer-owned data server, or remote executable code. Language preferences remain in extension-local storage; tab-session inputs and history are temporary. Translation and public-IP requests require separate consent, and Firefox optional permissions can be revoked. Public exchange-rate requests send no amount or history. Third-party services apply their own terms.
+
+[Privacy policy](./PRIVACY.md) · [Architecture](./docs/ARCHITECTURE.md)
+
+<a id="testing"></a>
+
+## 🛡️ Reliability and development
+
+| Evidence | Status |
+|---|---|
+| Controlled native Chromium CI | **19/19** · verified at 0b6cb588; not live Google acceptance |
+| Background security and storage | **10/10** · verified |
+| Adapted UI with controlled bridge | **9/9** · not native extension acceptance |
+| Firefox, Edge, Opera / store publication | Independent evidence pending; see current CI |
+
+[Verification status](./docs/TEST-STATUS.md) · [CI](https://github.com/efem360/Google-Master-Hub/actions) · [Version history](./CHANGELOG.md)
+
+<a id="library"></a>
+
+## 📚 Guides and developer library
+
+**Technology stack:** JavaScript · HTML/CSS · WebExtensions MV3 · Python · Node.js
+
+| For users | For developers |
+|---|---|
+| [Features and modules](./docs/MODULES.md) | [Architecture](./docs/ARCHITECTURE.md) · [Development](./docs/DEVELOPMENT.md) |
+| [Privacy](./PRIVACY.md) | [Migration](./docs/MIGRATION.md) · [Test status](./docs/TEST-STATUS.md) |
+| [Version history](./CHANGELOG.md) | [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) |
+| [Authors and rights](./AUTHORS.md) | [License](./LICENSE) · [Third-party notices](./THIRD-PARTY-NOTICES.md) |
+
+<a id="troubleshooting"></a>
+
+## Troubleshooting and frequently asked questions
+
+| Problem | Suggested action |
+|---|---|
+| Panel does not open | Enable the extension, refresh an allowed Google Search page and click the toolbar action. |
+| Duplicate panel | Disable the old userscript and refresh the tab. |
+| Translation/IP unavailable | Check feature confirmation and Firefox optional permissions. External service may be unavailable. |
+| Temporary Firefox install disappears | Reload the temporary package; it is not a signed permanent store installation. |
+
+## Support and contributions
+
+[Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) · [Issues](https://github.com/efem360/Google-Master-Hub/issues)
+
+Include browser/version, affected module, expected and actual behavior and reproduction steps. Remove personal data before posting. Security reports follow the security guide.
+
+## License and authors
+
+[GNU General Public License v3.0 — GPL-3.0-only](./LICENSE). Original creator: Gülşen Kalender. Continued development: Kemal Kalender (efem360), with Gülşen's permission. Both rights and historical source notices remain intact. No official affiliation with Google is claimed; trademark rights are separate. [AUTHORS](./AUTHORS.md)
+
+---
+
+<div align="center">
+
+**[Gülşen Kalender](https://github.com/gulsenkalender) · [Kemal Kalender / efem360](https://github.com/efem360)**
+
+[Official portfolio](https://efem360.github.io/) · [GitHub](https://github.com/efem360/Google-Master-Hub) · [YouTube Master Hub](https://github.com/efem360/YouTube-Master-Hub)
+
+</div>
