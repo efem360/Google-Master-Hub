@@ -3015,6 +3015,7 @@ function detectPlatform() {
 }
 
 let systemInfoPromise=null;
+let systemInfoResult=null;
 
 function loadSystemInfo(requestPublicIp=false) {
   const ip=$('#goai-ip');
@@ -3027,13 +3028,11 @@ function loadSystemInfo(requestPublicIp=false) {
   $('#goai-timezone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone || 'Bilinmiyor';
 
   if(systemInfoPromise) {
-    systemInfoPromise.then(result=>{
-      const target=$('#goai-ip');
-      if(target) target.textContent=result;
-    });
+    ip.textContent='Kontrol ediliyor…';
     return;
   }
 
+  if(systemInfoResult!==null) ip.textContent=systemInfoResult;
   if(!requestPublicIp) return;
   if(!confirm('Genel IP adresinizi göstermek için ipify.org veya ipwho.is hizmetine bağlantı kurulur. Devam edilsin mi?')) return;
   ip.textContent='Kontrol ediliyor…';
@@ -3058,6 +3057,8 @@ function loadSystemInfo(requestPublicIp=false) {
 })();
 
 systemInfoPromise.then(result=>{
+  systemInfoResult=result;
+  systemInfoPromise=null;
   const target=$('#goai-ip');
   if(target) target.textContent=result;
 });
