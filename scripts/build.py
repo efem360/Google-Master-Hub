@@ -30,6 +30,7 @@ assert m and '${' not in m.group(1)
 css=m.group(1)
 s=s[:a]+s[b:]
 s=s.replace('GM_xmlhttpRequest({','GMH.request({')
+replace("['www.google.com.my','Malezya','ms','en']","['www.google.com.my','Malezya','my','en']")
 replace('onclick="navigator.clipboard.writeText(this.dataset.copy).then(()=>{this.textContent=\'✓\'}).catch(()=>{this.textContent=\'×\'})"','')
 replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=currencyResult.querySelector('[data-copy]');
     if(copy) copy.addEventListener('click',async()=>{
