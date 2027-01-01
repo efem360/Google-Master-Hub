@@ -65,6 +65,19 @@ try {
  await page.keyboard.press('Control+Shift+o');
  check('keyboard opens panel',await page.locator('#goai-panel').isVisible());
  check('no page script errors',errs.length===0);
+ // Switching from an already localized toolbar must translate canonical Turkish attributes.
+ await worker.evaluate(async()=>{const p=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences']||{};await chrome.storage.local.set({'gmh.preferences':{...p,goai_ui_language:'en',goai_ui_pack_en:JSON.stringify({'Ne aramak istiyorsun?':'CONTROLLED OLD SEARCH',"Google'da ara":'CONTROLLED OLD TITLE'})}});globalThis.__catalogRequests=[];globalThis.fetch=async u=>{const url=new URL(u);if(url.hostname!=='translate.googleapis.com')throw Error('unexpected network');const parts=url.searchParams.get('q').split('\nGOAI_TRANSLATION_SEPARATOR_7F3A9C\n');__catalogRequests.push(...parts);return {status:200,text:async()=>JSON.stringify([[[parts.map(x=>'FR:'+x).join('\nGOAI_TRANSLATION_SEPARATOR_7F3A9C\n')]]])};};});
+ const languagePage=await context.newPage();
+ await languagePage.goto('https://www.google.com/');
+ await languagePage.locator('#goai-launch').click();
+ check('first localized toolbar starts with cached English placeholder',await languagePage.locator('#goai-query').getAttribute('placeholder')==='CONTROLLED OLD SEARCH');
+ await languagePage.locator('#goai-ui-language').selectOption('fr');
+ languagePage.once('dialog',d=>d.accept());
+ await languagePage.locator('#goai-ui-apply').click();
+ await languagePage.waitForFunction(()=>document.getElementById('goai-query').getAttribute('placeholder')==='FR:Ne aramak istiyorsun?',{},{timeout:30000});
+ check('second localization uses original toolbar title and ARIA label',await languagePage.locator('#goai-search').getAttribute('title')==="FR:Google'da ara"&&await languagePage.locator('#goai-search').getAttribute('aria-label')==="FR:Google'da ara");
+ check('controlled catalog receives original Turkish labels not prior English values',await worker.evaluate(()=>__catalogRequests.includes('Ne aramak istiyorsun?')&&__catalogRequests.includes("Google'da ara")&&!__catalogRequests.includes('CONTROLLED OLD SEARCH')&&!__catalogRequests.includes('CONTROLLED OLD TITLE')));
+ await languagePage.close();
  const mobile=await context.newPage();await mobile.setViewportSize({width:350,height:720});await mobile.goto('https://www.google.com.tr/');await mobile.locator('#goai-launch').click();
  const box=await mobile.locator('#goai-panel').boundingBox();
  check('mobile panel fits width',box.x>=0&&box.x+box.width<=350);

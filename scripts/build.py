@@ -39,6 +39,23 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Keep catalog keys canonical and never leak a previous language into missing labels.
+replace("""    if(Object.prototype.hasOwnProperty.call(dict,original)) {
+      node.nodeValue=dict[original];
+    }""","""    const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+    node.nodeValue=typeof translated==='string'&&translated.trim()?translated:original;""")
+replace("""      if(Object.prototype.hasOwnProperty.call(dict,original)) {
+        el.setAttribute(attr,dict[original]);
+      }""","""      const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+      el.setAttribute(attr,typeof translated==='string'&&translated.trim()?translated:original);""")
+replace("""      for(const attr of ['placeholder','title','aria-label']) {
+        const value=el.getAttribute(attr);""","""      for(const [attr,key] of [
+        ['placeholder','goaiOriginalPlaceholder'],
+        ['title','goaiOriginalTitle'],
+        ['aria-label','goaiOriginalAria']
+      ]) {
+        if(!el.hasAttribute(attr)) continue;
+        const value=el.dataset[key]!==undefined?el.dataset[key]:el.getAttribute(attr);""")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
