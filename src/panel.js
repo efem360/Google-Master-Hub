@@ -795,9 +795,8 @@ if(selectedOperators.length) {
 }
   }
 
-  if(state.site.trim()) {
-    q+=' site:'+state.site.trim().replace(/^https?:\/\//,'').replace(/\/+$/,'');
-  }
+  const site=state.site.trim().replace(/^https?:\/\//i,'').replace(/\/+$/,'').trim();
+  if(site) q+=' site:'+site;
 
   if(state.urlPath.trim()) {
     const path=state.urlPath.trim().replace(/^\/+|\/+$/g,'');

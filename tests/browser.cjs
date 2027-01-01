@@ -51,6 +51,26 @@ try {
  check('ordinary Enter opens the completed synthetic query',new URL(ordinarySearch.url()).searchParams.get('q')==='controlled local test');
  await ordinarySearch.close();
 
+ // Real extension controls: incomplete site input must not navigate, valid
+ // mixed-case URL prefixes and one-character extensions must survive the query.
+ const filtersPage=await context.newPage();await filtersPage.goto('https://www.google.com/');
+ await filtersPage.locator('#goai-launch').click();
+ await filtersPage.locator('details:has(#goai-site) > summary').click();
+ await filtersPage.locator('#goai-site').fill('https://');
+ const invalidSitePopup=context.waitForEvent('page',{timeout:500}).then(()=>true,()=>false);
+ await filtersPage.locator('#goai-search').click();
+ check('empty normalized site filter does not open a search tab',!(await invalidSitePopup)&&await filtersPage.evaluate(()=>document.activeElement.id==='goai-query'));
+ await filtersPage.locator('#goai-site').fill('HTTPS://example.org/docs/');
+ const [sitePopup]=await Promise.all([context.waitForEvent('page'),filtersPage.locator('#goai-search').click()]);
+ await sitePopup.waitForURL(u=>u.pathname==='/search');
+ check('valid mixed-case site-only input opens normalized controlled query',new URL(sitePopup.url()).searchParams.get('q')==='site:example.org/docs');
+ await sitePopup.close();
+ await filtersPage.locator('#goai-query').fill('fixture');await filtersPage.locator('#goai-filetype').fill('.C,h,PDF');
+ const [filePopup]=await Promise.all([context.waitForEvent('page'),filtersPage.locator('#goai-search').click()]);
+ await filePopup.waitForURL(u=>u.pathname==='/search');
+ check('native search keeps site prefix and one-character filetypes',new URL(filePopup.url()).searchParams.get('q')==='fixture site:example.org/docs (filetype:c OR filetype:h OR filetype:pdf)');
+ await filePopup.close();await filtersPage.close();
+
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();
  check('operator updates preview', await page.locator('[data-remove-token="operator:intitle:"]').count()===1);

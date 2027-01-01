@@ -30,6 +30,8 @@ assert m and '${' not in m.group(1)
 css=m.group(1)
 s=s[:a]+s[b:]
 s=s.replace('GM_xmlhttpRequest({','GMH.request({')
+# Normalize the site field before deciding whether a filter exists.
+replace("  if(state.site.trim()) {\n    q+=' site:'+state.site.trim().replace(/^https?:\\/\\//,'').replace(/\\/+$/,'');\n  }","  const site=state.site.trim().replace(/^https?:\\/\\//i,'').replace(/\\/+$/,'').trim();\n  if(site) q+=' site:'+site;")
 # Preserve documented one-character file extensions such as C source/header files.
 replace('^[a-z0-9]{2,10}$','^[a-z0-9]{1,10}$')
 replace("['www.google.com.my','Malezya','ms','en']","['www.google.com.my','Malezya','my','en']")
