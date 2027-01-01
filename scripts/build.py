@@ -39,6 +39,19 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Make unavailable automatic-source swapping explicit and keep valid explicit swaps.
+replace('id="goai-swap" aria-label=', 'id="goai-swap" aria-describedby="goai-swap-note" aria-label=')
+replace('''        <label class="goai-muted" style="display:block;margin-top:9px">Çevrilecek metin''','''        <div class="goai-inline-note" id="goai-swap-note" hidden>Dilleri değiştirmek için kaynak dili elle seçin.</div>
+        <label class="goai-muted" style="display:block;margin-top:9px">Çevrilecek metin''')
+replace("  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;save();};",'''  function updateTranslationSwap() {
+    const automatic=state.sourceLang==='auto';
+    $('#goai-swap').disabled=automatic;
+    $('#goai-swap-note').hidden=!automatic;
+  }
+  updateTranslationSwap();
+  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;updateTranslationSwap();save();};''')
+assert css.count('.goai-btn.search{')==1
+css=css.replace('.goai-btn.search{','#goai-swap:disabled{opacity:.5;cursor:not-allowed}\n.goai-btn.search{',1)
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

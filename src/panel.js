@@ -1272,13 +1272,14 @@ function renderTranslate() {
               ${languages.map(l=>`<option value="${l[0]}" ${state.sourceLang===l[0]?'selected':''}>${esc(l[1])}</option>`).join('')}
             </select>
           </label>
-          <button type="button" class="goai-btn" id="goai-swap" aria-label="Kaynak ve hedef dilleri değiştir" title="Dilleri değiştir" style="align-self:end;flex:0 0 38px">⇄</button>
+          <button type="button" class="goai-btn" id="goai-swap" aria-describedby="goai-swap-note" aria-label="Kaynak ve hedef dilleri değiştir" title="Dilleri değiştir" style="align-self:end;flex:0 0 38px">⇄</button>
           <label class="goai-muted">Hedef dil
             <select class="goai-input" id="goai-target">
               ${languages.filter(l=>l[0]!=='auto').map(l=>`<option value="${l[0]}" ${state.targetLang===l[0]?'selected':''}>${esc(l[1])}</option>`).join('')}
             </select>
           </label>
         </div>
+        <div class="goai-inline-note" id="goai-swap-note" hidden>Dilleri değiştirmek için kaynak dili elle seçin.</div>
         <label class="goai-muted" style="display:block;margin-top:9px">Çevrilecek metin
           <textarea class="goai-input" id="goai-translate-text" rows="4" placeholder="Çevirmek istediğin metni buraya yaz..." style="width:100%;min-height:92px;resize:vertical;margin-top:5px">${esc(state.translateText||'')}</textarea>
         </label>
@@ -1454,7 +1455,13 @@ function renderTranslate() {
       </div>
     </details>`;
 
-  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;save();};
+  function updateTranslationSwap() {
+    const automatic=state.sourceLang==='auto';
+    $('#goai-swap').disabled=automatic;
+    $('#goai-swap-note').hidden=!automatic;
+  }
+  updateTranslationSwap();
+  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;updateTranslationSwap();save();};
   $('#goai-target').onchange=e=>{state.targetLang=e.target.value;save();};
 
   $('#goai-swap').onclick=e=>{
