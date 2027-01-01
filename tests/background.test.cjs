@@ -59,3 +59,33 @@ test('Firefox location permission does not authorize translation',async()=>{
   assert.equal(request.o.referrerPolicy,'no-referrer');
  }
 });
+
+test('Firefox rechecks optional grants after revocation',async()=>{
+ const permissions=['websiteContent','locationInfo'];
+ const f=fixture({firefox:true,permissions});
+ for(const url of [translationFixture,...locationFixtures])
+  assert.equal((await f.call({type:'GMH_REMOTE',url})).ok,true);
+ permissions.splice(0,permissions.length);
+ for(const url of [translationFixture,...locationFixtures]){
+  const result=await f.call({type:'GMH_REMOTE',url});
+  assert.equal(result.ok,false);
+  assert.match(result.error,/Enable optional permission/);
+ }
+ assert.deepEqual(f.requests.map(r=>r.u),[translationFixture,...locationFixtures]);
+ assert.deepEqual(f.permissionChecks,[['websiteContent'],['locationInfo'],['locationInfo'],['locationInfo'],['websiteContent'],['locationInfo'],['locationInfo'],['locationInfo']]);
+});
+test('Firefox both grants preserve endpoint restrictions and private fetch options',async()=>{
+ const f=fixture({firefox:true,permissions:['websiteContent','locationInfo']});
+ for(const url of [translationFixture,...locationFixtures])
+  assert.equal((await f.call({type:'GMH_REMOTE',url})).ok,true);
+ for(const url of [translationFixture+'&history=secret','https://ipwho.is/?q=history'])
+  assert.equal((await f.call({type:'GMH_REMOTE',url})).error,'endpoint-denied');
+ assert.deepEqual(f.requests.map(r=>r.u),[translationFixture,...locationFixtures]);
+ assert.equal(f.permissionChecks.length,4);
+ for(const {o} of f.requests){
+  assert.equal(o.credentials,'omit');
+  assert.equal(o.redirect,'error');
+  assert.equal(o.referrerPolicy,'no-referrer');
+  assert.equal(o.cache,'no-store');
+ }
+});
