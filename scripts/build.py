@@ -39,6 +39,25 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Preserve Boolean alternatives when combining them with field search operators.
+replace('''  q = selectedOperators.map(op => {
+    const normalizedOperator = operatorMap[op] || op;
+    return normalizedOperator + phrase;
+  }).join(' ');''','''  const fieldOperators=['intitle:','allintitle:','inurl:','allinurl:','intext:','allintext:'];
+  const alternatives=state.q.trim().split(/[\\s,]+/).map(term=>term.replace(/"/g,'')).filter(Boolean);
+  if(selectedLogic.includes('or') && !selectedLogic.includes('exact') &&
+     alternatives.length>1 && selectedOperators.every(op=>fieldOperators.includes(op))){
+    const branches=alternatives.map(term=>{
+      const fields=selectedOperators.map(op=>op.replace(/^allin/,'in')+'"'+term+'"').join(' ');
+      return selectedOperators.length>1?'('+fields+')':fields;
+    });
+    q='('+branches.join(' OR ')+')';
+  }else{
+    q = selectedOperators.map(op => {
+      const normalizedOperator = operatorMap[op] || op;
+      return normalizedOperator + phrase;
+    }).join(' ');
+  }''')
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

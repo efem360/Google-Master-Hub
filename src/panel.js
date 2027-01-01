@@ -734,10 +734,21 @@ if(selectedOperators.length) {
     'intext:':'allintext:'
   };
 
-  q = selectedOperators.map(op => {
-    const normalizedOperator = operatorMap[op] || op;
-    return normalizedOperator + phrase;
-  }).join(' ');
+  const fieldOperators=['intitle:','allintitle:','inurl:','allinurl:','intext:','allintext:'];
+  const alternatives=state.q.trim().split(/[\s,]+/).map(term=>term.replace(/"/g,'')).filter(Boolean);
+  if(selectedLogic.includes('or') && !selectedLogic.includes('exact') &&
+     alternatives.length>1 && selectedOperators.every(op=>fieldOperators.includes(op))){
+    const branches=alternatives.map(term=>{
+      const fields=selectedOperators.map(op=>op.replace(/^allin/,'in')+'"'+term+'"').join(' ');
+      return selectedOperators.length>1?'('+fields+')':fields;
+    });
+    q='('+branches.join(' OR ')+')';
+  }else{
+    q = selectedOperators.map(op => {
+      const normalizedOperator = operatorMap[op] || op;
+      return normalizedOperator + phrase;
+    }).join(' ');
+  }
 }
   }
 

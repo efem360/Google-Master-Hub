@@ -37,6 +37,18 @@ try {
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();
  check('operator updates preview', await page.locator('[data-remove-token="operator:intitle:"]').count()===1);
+ // Alternative words combined with a field operator must stay Boolean in the generated URL.
+ const logicSummary=page.locator('details:has([data-logic="or"]) > summary');
+ await logicSummary.click();
+ await page.locator('[data-logic="or"]').click();
+ await q.fill('alpha beta');
+ const [orPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-search').click()]);
+ await orPopup.waitForURL(u=>u.pathname==='/search');
+ check('field operator preserves OR outside quoted alternatives',new URL(orPopup.url()).searchParams.get('q')==='(intitle:"alpha" OR intitle:"beta")');
+ await orPopup.close();
+ await page.locator('[data-logic="or"]').click();
+ await logicSummary.click();
+ await q.fill('controlled local test');
  await page.locator('[data-tab="tactics"]').click();
  check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
  await page.locator('[data-tab="translate"]').click();
