@@ -751,7 +751,7 @@ if(selectedOperators.length) {
   }
 
   if(state.exclude.trim()) {
-    q+=' '+state.exclude.trim().split(/[,\s]+/).filter(Boolean)
+    q+=' '+state.exclude.trim().split(/[,\s]+/).filter(x=>x&&!/^-+$/.test(x))
       .map(x=>x.startsWith('-')?x:'-'+x).join(' ');
   }
 
