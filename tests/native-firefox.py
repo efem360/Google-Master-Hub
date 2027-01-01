@@ -31,9 +31,6 @@ opts.binary_location=os.getenv('FIREFOX_BINARY') or shutil.which('firefox')
 opts.set_capability('unhandledPromptBehavior','ignore')
 opts.add_argument('--headless');opts.accept_insecure_certs=False;opts.enable_bidi=True;opts.page_load_strategy='eager'
 opts.set_preference('browser.startup.homepage','about:blank')
-# Stable extension UUID in this throwaway profile; no grant or permission preference is altered.
-options_uuid='be574fb2-b3ce-4da6-909f-d57570ed2fb0'
-opts.set_preference('extensions.webextensions.uuids',json.dumps({m['browser_specific_settings']['gecko']['id']: options_uuid}))
 driver_path=os.getenv('GECKODRIVER_BINARY') or shutil.which('geckodriver')
 assert opts.binary_location and driver_path, 'Expected actual Firefox and geckodriver'
 result={'status':'FAIL','source_commit':os.environ['SOURCE_SHA'],'package_sha256':digest,'checks':[]}
@@ -61,14 +58,29 @@ try:
     driver.network.add_request_handler(['https://**','http://**'],route)
     # Load the actual options document from the installed, hash-checked package.
     # Wait for real Firefox permission queries; do not click grant dialogs or make remote requests.
-    options_url='moz-extension://'+options_uuid+'/'+m['options_ui']['page']
-    driver.get(options_url)
+    # Use Firefox's documented Add-ons Manager preference entry point, not privileged
+    # extension-URL navigation (WebDriver rejected that route).
+    # https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Implement_a_settings_page
+    from urllib.parse import urlsplit
+    driver.get('about:addons')
+    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR,'[viewid="addons://list/extension"]'))).click()
+    card_selector='addon-card[addon-id="'+addon+'"]'
+    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR,card_selector+' .more-options-button'))).click()
+    manager=driver.current_window_handle
+    handles=set(driver.window_handles)
+    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR,card_selector+' panel-item[action="preferences"]'))).click()
+    wait.until(lambda d:len(set(d.window_handles)-handles)==1)
+    driver.switch_to.window((set(driver.window_handles)-handles).pop())
+    def correct_options_page(d):
+        url=urlsplit(d.current_url)
+        return url.scheme=='moz-extension' and url.path=='/'+m['options_ui']['page']
+    wait.until(correct_options_page)
     def permission_controls_ready(d):
         ids=('translate-status','ip-status')
         return all('Not granted' in d.find_element(By.ID,i).text for i in ids)
     wait.until(permission_controls_ready)
     check('native options show both optional data permissions initially denied',
-          driver.current_url==options_url and permission_controls_ready(driver))
+          correct_options_page(driver) and permission_controls_ready(driver))
     check('native options enable grant and disable revoke for both ungranted services',
           all(driver.find_element(By.ID,i).is_enabled() and
               not driver.find_element(By.ID,i+'-off').is_enabled()
@@ -84,6 +96,7 @@ try:
               not driver.find_element(By.ID,i+'-off').is_enabled()
               for i in ('translate','ip')) and not optional_requests)
     driver.save_screenshot(str(artifact/'firefox-options.png'))
+    driver.close();driver.switch_to.window(manager)
     driver.get('https://www.google.com/')
     el=lambda q:driver.find_element(By.CSS_SELECTOR,q)
     wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1)
