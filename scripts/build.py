@@ -39,6 +39,23 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# A downloaded UI package is reused on language selection; network requires consent only if needed.
+replace("  if(!confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;", """  const stored=loadUiPackage(nextLanguage);
+  const cached=stored && typeof stored==='object' && !Array.isArray(stored) &&
+    Object.keys(stored).length>0 && Object.entries(stored).every(([key,value])=>
+      key.trim() && typeof value==='string' && value.trim()) ? stored : null;
+  if(!cached && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;""")
+replace("""    const strings=collectPanelStrings();
+
+    if(applyButton) applyButton.textContent='İndiriliyor';
+
+    const dictionary=await translateUiCatalog(strings,nextLanguage,generation);""","""    let dictionary=cached;
+    if(!dictionary){
+      const strings=collectPanelStrings();
+      if(applyButton) applyButton.textContent='İndiriliyor';
+      dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+    }""")
+replace("    persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));","    if(!cached) persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

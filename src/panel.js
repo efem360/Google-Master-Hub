@@ -2925,7 +2925,11 @@ async function applySelectedUiLanguage() {
     return;
   }
 
-  if(!confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
+  const stored=loadUiPackage(nextLanguage);
+  const cached=stored && typeof stored==='object' && !Array.isArray(stored) &&
+    Object.keys(stored).length>0 && Object.entries(stored).every(([key,value])=>
+      key.trim() && typeof value==='string' && value.trim()) ? stored : null;
+  if(!cached && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
   uiApplyInProgress=true;
   const generation=++uiApplyGeneration;
   const previousLanguage=state.uiLanguage||'tr';
@@ -2938,16 +2942,17 @@ async function applySelectedUiLanguage() {
   panel.classList.add('goai-translating');
 
   try {
-    const strings=collectPanelStrings();
-
-    if(applyButton) applyButton.textContent='İndiriliyor';
-
-    const dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+    let dictionary=cached;
+    if(!dictionary){
+      const strings=collectPanelStrings();
+      if(applyButton) applyButton.textContent='İndiriliyor';
+      dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+    }
 
     if(generation!==uiApplyGeneration) return;
 
     // Paket tek seferde yazılır; yarım paket aktif dile geçirilmez.
-    persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
+    if(!cached) persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
 
     activeUiDictionary=dictionary;
     state.uiLanguage=nextLanguage;
