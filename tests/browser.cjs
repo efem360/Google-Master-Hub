@@ -53,6 +53,19 @@ try {
  await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='CONTROLLED TRANSLATION');
  check('consented native background translation works',await worker.evaluate(()=>__calls.length)===1);
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
+ // Google mode must allow direct pair selection, without a local-rate request.
+ await page.locator('#goai-currency-drawer summary').click();
+ await page.locator('#goai-currency-source').selectOption('google');
+ check('Google currency selectors enabled; bank rate side disabled',await page.locator('#goai-from').isEnabled()&&await page.locator('#goai-to').isEnabled()&&await page.locator('#goai-currency-type').isDisabled());
+ await page.locator('#goai-from').selectOption('GBP');
+ await page.locator('#goai-to').selectOption('JPY');
+ await page.locator('#goai-amount').fill('100');
+ const [currencyPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-currency-action').click()]);
+ await currencyPopup.waitForURL(u=>u.pathname==='/search');
+ check('Google converter uses selected pair in controlled popup',new URL(currencyPopup.url()).searchParams.get('q')==='100 GBP to JPY');
+ check('Google mode makes no background currency feed request',await worker.evaluate(()=>__calls.length)===1);
+ await currencyPopup.close();
+ await page.locator('#goai-currency-source').selectOption('serbest');
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
