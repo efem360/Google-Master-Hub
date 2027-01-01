@@ -31,6 +31,9 @@ opts.binary_location=os.getenv('FIREFOX_BINARY') or shutil.which('firefox')
 opts.set_capability('unhandledPromptBehavior','ignore')
 opts.add_argument('--headless');opts.accept_insecure_certs=False;opts.enable_bidi=True;opts.page_load_strategy='eager'
 opts.set_preference('browser.startup.homepage','about:blank')
+# Stable extension UUID in this throwaway profile; no grant or permission preference is altered.
+options_uuid='be574fb2-b3ce-4da6-909f-d57570ed2fb0'
+opts.set_preference('extensions.webextensions.uuids',json.dumps({m['browser_specific_settings']['gecko']['id']: options_uuid}))
 driver_path=os.getenv('GECKODRIVER_BINARY') or shutil.which('geckodriver')
 assert opts.binary_location and driver_path, 'Expected actual Firefox and geckodriver'
 result={'status':'FAIL','source_commit':os.environ['SOURCE_SHA'],'package_sha256':digest,'checks':[]}
@@ -56,6 +59,31 @@ try:
             req.provide_response(status=200,headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'},body=html)
         else:req.fail()
     driver.network.add_request_handler(['https://**','http://**'],route)
+    # Load the actual options document from the installed, hash-checked package.
+    # Wait for real Firefox permission queries; do not click grant dialogs or make remote requests.
+    options_url='moz-extension://'+options_uuid+'/'+m['options_ui']['page']
+    driver.get(options_url)
+    def permission_controls_ready(d):
+        ids=('translate-status','ip-status')
+        return all('Not granted' in d.find_element(By.ID,i).text for i in ids)
+    wait.until(permission_controls_ready)
+    check('native options show both optional data permissions initially denied',
+          driver.current_url==options_url and permission_controls_ready(driver))
+    check('native options enable grant and disable revoke for both ungranted services',
+          all(driver.find_element(By.ID,i).is_enabled() and
+              not driver.find_element(By.ID,i+'-off').is_enabled()
+              for i in ('translate','ip')))
+    check('native options status is accessible and opening the page sends no optional requests',
+          all(driver.find_element(By.ID,i+'-status').get_attribute('role')=='status' and
+              driver.find_element(By.ID,i).get_attribute('aria-describedby')==i+'-status'
+              for i in ('translate','ip')) and not optional_requests)
+    driver.refresh()
+    wait.until(permission_controls_ready)
+    check('native options reload preserves actual denied status and controls',
+          all(driver.find_element(By.ID,i).is_enabled() and
+              not driver.find_element(By.ID,i+'-off').is_enabled()
+              for i in ('translate','ip')) and not optional_requests)
+    driver.save_screenshot(str(artifact/'firefox-options.png'))
     driver.get('https://www.google.com/')
     el=lambda q:driver.find_element(By.CSS_SELECTOR,q)
     wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1)
