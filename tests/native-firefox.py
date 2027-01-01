@@ -1,6 +1,8 @@
 """Real Firefox temporary install of the exact CI artifact; controlled fixture only."""
 import hashlib, json, os, shutil, zipfile
 from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+from selenium.webdriver.support.ui import Select
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.firefox.options import Options
@@ -49,10 +51,14 @@ try:
     check('exact native MV3 add-on id',addon=='google-master-hub@efem360')
     html='<!doctype html><html><head><title>Google Master Hub controlled fixture</title></head><body><h1>Controlled search fixture</h1></body></html>'
     optional_requests=[]
+    expected_search='allintitle:"controlled fixture" site:example.com filetype:pdf'
+    def controlled_search_url(url):
+        u=urlsplit(url)
+        return u.scheme=='https' and u.netloc=='www.google.com' and u.path=='/search' and parse_qs(u.query)=={'q':[expected_search],'gl':['us'],'hl':['en'],'lr':['lang_en'],'pws':['0'],'udm':['14']}
     def route(req):
         if any(host in req.url for host in ('translate.googleapis.com','piyasadoviz.com','api.ipify.org','api64.ipify.org','ipwho.is')):
             optional_requests.append(req.url)
-        if req.url in ('https://www.google.com/','https://www.google.com.tr/','https://www.google.com/sorry/index'):
+        if req.url in ('https://www.google.com/','https://www.google.com.tr/','https://www.google.com/sorry/index') or controlled_search_url(req.url):
             req.provide_response(status=200,headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'},body=html)
         else:req.fail()
     driver.network.add_request_handler(['https://**','http://**'],route)
@@ -68,6 +74,36 @@ try:
     el('#goai-content details summary').click()
     el('[data-op="intitle:"]').click()
     check('operator preview',len(driver.find_elements(By.CSS_SELECTOR,'[data-remove-token="operator:intitle:"]'))==1)
+    # Exercise a real native search navigation against one exact synthetic URL.
+    el('details:has(#goai-site) > summary').click()
+    el('#goai-site').send_keys('example.com');el('#goai-filetype').send_keys('pdf')
+    el('details:has(#goai-country) > summary').click()
+    Select(el('#goai-country')).select_by_value('www.google.com')
+    Select(el('#goai-result-language')).select_by_value('lang_en')
+    original=driver.current_window_handle
+    old_handles=set(driver.window_handles)
+    el('#goai-search').click()
+    wait.until(lambda d:len(set(d.window_handles)-old_handles)==1)
+    popup=(set(driver.window_handles)-old_handles).pop()
+    driver.switch_to.window(popup)
+    wait.until(lambda d:controlled_search_url(d.current_url) and d.title=='Google Master Hub controlled fixture')
+    check('native advanced search sends exact selected region, language and filters',controlled_search_url(driver.current_url))
+    driver.close();driver.switch_to.window(original)
+    check('native search leaves originating panel query intact',el('#goai-query').get_attribute('value')=='controlled fixture')
+    el('[data-tab="tools"]').click();el('#goai-history-drawer > summary').click()
+    el('.goai-day-drawer > summary').click()
+    check('native history records the performed synthetic search',len(driver.find_elements(By.CSS_SELECTOR,'[data-delete]'))==1 and 'controlled fixture' in el('#goai-history-list').get_attribute('textContent') and len(driver.find_elements(By.CSS_SELECTOR,'[data-open-link]'))==1)
+    old_handles=set(driver.window_handles);el('[data-open-link]').click()
+    wait.until(lambda d:len(set(d.window_handles)-old_handles)==1)
+    reopen=(set(driver.window_handles)-old_handles).pop();driver.switch_to.window(reopen)
+    wait.until(lambda d:controlled_search_url(d.current_url) and d.title=='Google Master Hub controlled fixture')
+    check('native history reopens exact saved search URL',controlled_search_url(driver.current_url))
+    driver.close();driver.switch_to.window(original)
+    el('[data-delete]').click()
+    check('native history deletion keeps drawer and search settings',el('#goai-history-drawer').get_attribute('open') is not None and len(driver.find_elements(By.CSS_SELECTOR,'[data-delete]'))==0 and el('#goai-query').get_attribute('value')=='controlled fixture')
+    el('[data-tab="search"]').click();el('details:has(#goai-site) > summary').click()
+    check('native site and file selection survive history deletion',el('#goai-site').get_attribute('value')=='example.com' and el('#goai-filetype').get_attribute('value')=='pdf')
+
     for tab in ('search','tactics','translate','tools'):
         el('[data-tab="'+tab+'"]').click()
         check(tab+' tab renders',len(el('#goai-content').get_attribute('textContent'))>50)
@@ -86,6 +122,19 @@ try:
     check('Google-origin storage untouched',driver.execute_script("return !localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')"))
     driver.refresh();wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1);el('#goai-launch').click()
     check('native tab session restore',el('#goai-query').get_attribute('value')=='controlled fixture')
+    # Two tabs on the same origin must never inherit one another's private search or translation draft.
+    first_handle=driver.current_window_handle
+    el('[data-tab="translate"]').click()
+    check('original tab keeps its own translation draft',el('#goai-translate-text').get_attribute('value')=='controlled text')
+    driver.switch_to.new_window('tab')
+    driver.get('https://www.google.com/');wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1)
+    el('#goai-launch').click();wait.until(lambda _:el('#goai-panel').is_displayed())
+    check('new same-origin tab starts without previous query',el('#goai-query').get_attribute('value')=='')
+    el('[data-tab="translate"]').click()
+    check('new same-origin tab does not inherit translation draft',el('#goai-translate-text').get_attribute('value')=='')
+    el('#goai-query').send_keys('second controlled Firefox tab')
+    driver.close();driver.switch_to.window(first_handle)
+    check('original tab query and draft remain isolated',el('#goai-query').get_attribute('value')=='controlled fixture' and el('#goai-translate-text').get_attribute('value')=='controlled text')
     el('#goai-close').click()
     check('close panel',not el('#goai-panel').is_displayed())
     driver.set_window_size(350,720);el('#goai-launch').click()
