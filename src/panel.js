@@ -691,6 +691,20 @@ function validDate(v) {
   return !isNaN(d) && d.toISOString().slice(0,10)===v;
 }
 
+function validateSearchDates() {
+  const after=state.after||'';
+  const before=state.before||'';
+  if((after&&!validDate(after))||(before&&!validDate(before))){
+    explain('Arama tarihi geçersiz','Geçerli bir başlangıç veya bitiş tarihi seç.');
+    return false;
+  }
+  if(after&&before&&after>before){
+    explain('Arama tarih aralığı geçersiz','Bitiş tarihi, başlangıç tarihinden önce olamaz.');
+    return false;
+  }
+  return true;
+}
+
 function query() {
   let q = state.q.trim();
 
@@ -815,6 +829,7 @@ function openUrl(url,label,meta={}) {
 }
 
 function runSearch() {
+  if(!validateSearchDates()) return;
   const q=query();
   if(!q) {
     input.focus();
@@ -2744,6 +2759,8 @@ function collectPanelStrings() {
       'Ne aramak istediğini yukarıya yaz. Arama, taktikler, çeviri, döviz, uçuş, otel ve Google hesap araçlarını kullanabilirsin.',
       'Ayar kaldırıldı','Seçtiğin ayar aramadan kaldırıldı. Diğer ayarların korunuyor.',
       'Operatör kaldırıldı','Arama operatörü kaldırıldı.',
+      'Arama tarihi geçersiz','Geçerli bir başlangıç veya bitiş tarihi seç.',
+      'Arama tarih aralığı geçersiz','Bitiş tarihi, başlangıç tarihinden önce olamaz.',
       'Arama biçimi kaldırıldı','Akıllı arama biçimi devre dışı bırakıldı.',
       'Google ülke ayarı','Uçuş bilgileri eksik',
       'Kalkış ve varış şehirlerini ayrı ayrı gir.',
@@ -3084,6 +3101,7 @@ $('#goai-clear').onclick=()=>{
 };
 
 $('#goai-copy').onclick=async()=>{
+  if(!validateSearchDates()) return;
   const text=query();
   if(!text) return;
 
