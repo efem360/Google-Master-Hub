@@ -1690,6 +1690,53 @@ currencyResult.innerHTML=
     currencyStatus.textContent=`${src.label} · ${date}`;
   };
 
+  const logCurrencyConversion=()=>{
+    if(state.currencySource==='google')return;
+    const amount=currencyNumber(state.amount);
+
+    if(Number.isFinite(amount)&&amount>0&&currencyFeed) {
+      const src=currencySource();
+      const side=state.currencyType==='satis'?'s':'b';
+
+      const rate=code=>{
+        if(code==='TRY') return 1;
+
+        const row=src?.rows?.[code];
+        if(!row) return null;
+
+        const value=Number(row[side]);
+        const unit=Number(row.u)||1;
+
+        return Number.isFinite(value)&&value>0
+          ?value/unit
+          :null;
+      };
+
+      const fromRate=rate(state.from);
+      const toRate=rate(state.to);
+
+      if(src?.rows&&fromRate!==null&&toRate!==null&&toRate) {
+        const converted=amount*fromRate/toRate;
+        const typeLabel=state.currencyType==='satis'?'Satış':'Alış';
+
+        log(
+          '',
+          `${currencyFormat(amount)} ${state.from} → ${currencyFormat(converted)} ${state.to} - Kur Türü: ${typeLabel} - Kur Kaynağı: ${src.label}`,
+          {
+            type:'currency',
+            amount:currencyFormat(amount),
+            from:state.from,
+            to:state.to,
+            converted:currencyFormat(converted),
+            currencySource:src.label,
+            currencyType:typeLabel,
+            icons:[{icon:'💱',label:'Döviz dönüştürme'}]
+          }
+        );
+      }
+    }
+  };
+
   const loadCurrencyFeed=force=>{
     if(collectingUiCatalog || currencyLoading) return;
 
@@ -1698,6 +1745,9 @@ currencyResult.innerHTML=
       return;
     }
 
+    // Never expose a previous rate while the refresh is pending or failed.
+    currencyFeed=null;
+    currencyLastLoaded=0;
     currencyLoading=true;
     const requestNo=++currencyRequestNo;
 
@@ -1737,8 +1787,10 @@ currencyResult.innerHTML=
           fillCurrencySelects();
           save();
           renderCurrencyResult();
+          logCurrencyConversion();
 
         }catch(error){
+          currencyFeed=null;
           currencyLoading=false;
           currencyResult.textContent='Kur verisi doğrulanamadı. Yanlış değer gösterilmedi.';
           currencyStatus.textContent='Veri hatası';
@@ -1844,50 +1896,6 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
     'Döviz kuru bilgisi',
     'Banka kurları güncel verilerden çekilir, Google seçeneği doğrudan siteyi açar. Kurlar kaynak güncellendikçe yenilenir; lütfen son güncelleme tarihini kontrol ederek işlem yapınız.'
   );
-
-  const amount=currencyNumber(currencyAmount.value);
-
-  if(Number.isFinite(amount)&&amount>0&&currencyFeed) {
-    const src=currencySource();
-    const side=state.currencyType==='satis'?'s':'b';
-
-    const rate=code=>{
-      if(code==='TRY') return 1;
-
-      const row=src?.rows?.[code];
-      if(!row) return null;
-
-      const value=Number(row[side]);
-      const unit=Number(row.u)||1;
-
-      return Number.isFinite(value)&&value>0
-        ?value/unit
-        :null;
-    };
-
-    const fromRate=rate(state.from);
-    const toRate=rate(state.to);
-
-    if(src?.rows&&fromRate!==null&&toRate!==null&&toRate) {
-      const converted=amount*fromRate/toRate;
-      const typeLabel=state.currencyType==='satis'?'Satış':'Alış';
-
-      log(
-        '',
-        `${currencyFormat(amount)} ${state.from} → ${currencyFormat(converted)} ${state.to} - Kur Türü: ${typeLabel} - Kur Kaynağı: ${src.label}`,
-        {
-          type:'currency',
-          amount:currencyFormat(amount),
-          from:state.from,
-          to:state.to,
-          converted:currencyFormat(converted),
-          currencySource:src.label,
-          currencyType:typeLabel,
-          icons:[{icon:'💱',label:'Döviz dönüştürme'}]
-        }
-      );
-    }
-  }
 
   loadCurrencyFeed(true);
 };

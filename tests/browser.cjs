@@ -53,6 +53,20 @@ try {
  await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='CONTROLLED TRANSLATION');
  check('consented native background translation works',await worker.evaluate(()=>__calls.length)===1);
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
+ // Use a synthetic rate feed to verify stale rates never survive a failed refresh.
+ await worker.evaluate(()=>{globalThis.__currencyFail=false;globalThis.fetch=async(u)=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');if(__currencyFail)throw Error('controlled network failure');return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Fixture',rows:{USD:{b:35,s:36,u:1},EUR:{b:38,s:39,u:1}}}},generated:'2026-12-31T00:00:00Z'})};};});
+ await page.locator('#goai-currency-drawer summary').click();
+ await page.locator('#goai-amount').fill('100');
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.querySelector('#goai-currency-result [data-copy]'));
+ check('synthetic currency refresh yields a result',await page.locator('#goai-currency-result [data-copy]').count()===1);
+ await worker.evaluate(()=>{globalThis.__currencyFail=true;});
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent==='Bağlantı hatası');
+ await page.locator('#goai-amount').fill('101');
+ check('failed currency refresh cannot reveal previously cached rate after amount changes',await page.locator('#goai-currency-result [data-copy]').count()===0);
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
