@@ -1,13 +1,21 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
 const src=fs.readFileSync('src/background.js','utf8');
-function fixture(){
- const local={},session={},requests=[],listeners={};
+function fixture({firefox=false,permissions=[]}={}){
+ const local={},session={},requests=[],listeners={},permissionChecks=[];
  const store=obj=>({get:async k=>({[k]:obj[k]}),set:async o=>Object.assign(obj,o),remove:async k=>delete obj[k]});
  const api={runtime:{id:'gmh-test',onMessage:{addListener:f=>listeners.message=f}},storage:{local:store(local),session:store(session)},tabs:{onRemoved:{addListener:f=>listeners.remove=f},sendMessage:async()=>{}},action:{onClicked:{addListener:()=>{}}}};
  const sandbox={chrome:api,URL,AbortController,setTimeout,clearTimeout,fetch:async(u,o)=>{requests.push({u,o});return {status:200,text:async()=>'{"ok":true}'};}};
+ if(firefox){
+  api.runtime.getBrowserInfo=async()=>({name:'Firefox',version:'140'});
+  api.permissions={contains:async query=>{
+   permissionChecks.push([...query.data_collection]);
+   return query.data_collection.every(value=>permissions.includes(value));
+  }};
+  sandbox.browser=api;
+ }
  vm.createContext(sandbox);vm.runInContext(src,sandbox);
- return {requests,local,session,listeners,call:(m,s={id:'gmh-test',url:'https://www.google.com/',tab:{id:7},frameId:0})=>new Promise(r=>listeners.message(m,s,r))};
+ return {requests,local,session,listeners,permissionChecks,call:(m,s={id:'gmh-test',url:'https://www.google.com/',tab:{id:7},frameId:0})=>new Promise(r=>listeners.message(m,s,r))};
 }
 test('initialization does not use network',async()=>{const f=fixture();assert.equal((await f.call({type:'GMH_INIT'})).ok,true);assert.equal(f.requests.length,0)});
 test('unknown sender and challenge denied',async()=>{const f=fixture();for(const url of ['https://evil.example/','https://www.google.com/sorry/','https://www.google.com/recaptcha/'])assert.equal((await f.call({type:'GMH_INIT'},{id:'gmh-test',url,tab:{id:7},frameId:0})).error,'sender-denied')});
@@ -19,3 +27,65 @@ test('invalid IP URL denied',async()=>{const f=fixture();assert.equal((await f.c
 test('tab state persists and clears on closure',async()=>{const f=fixture();await f.call({type:'GMH_STATE',state:{q:'controlled',history:[]}});assert.equal((await f.call({type:'GMH_INIT'})).state.q,'controlled');await f.listeners.remove(7);assert.equal((await f.call({type:'GMH_INIT'})).state.q,undefined);assert.equal(Object.keys(f.local).length,0)});
 test('preferences only approved keys and state not in local',async()=>{const f=fixture();assert.ok((await f.call({type:'GMH_PREF',key:'goai_ui_language',value:'tr'})).ok);assert.equal((await f.call({type:'GMH_PREF',key:'history',value:'secret'})).error,'invalid-preference');assert.equal((await f.call({type:'GMH_INIT'})).preferences.goai_ui_language,'tr')});
 test('unknown message denied',async()=>{const f=fixture();assert.equal((await f.call({type:'ARBITRARY'})).error,'unknown-message')});
+
+// Firefox's optional data collection grants must be checked independently,
+// before an approved remote endpoint can perform any network request.
+const translationFixture='https://translate.googleapis.com/translate_a/single?client=gtx&sl=tr&tl=en&dt=t&q=fixture';
+const locationFixtures=['https://api.ipify.org?format=json','https://api64.ipify.org?format=json','https://ipwho.is/'];
+test('Firefox denies ungranted optional remote data collection before fetch',async()=>{
+ const f=fixture({firefox:true});
+ for(const url of [translationFixture,...locationFixtures]){
+  const result=await f.call({type:'GMH_REMOTE',url});
+  assert.equal(result.ok,false);
+  assert.match(result.error,/Enable optional permission/);
+ }
+ assert.equal(f.requests.length,0);
+ assert.deepEqual(f.permissionChecks,[['websiteContent'],['locationInfo'],['locationInfo'],['locationInfo']]);
+});
+test('Firefox website-content permission does not authorize location lookups',async()=>{
+ const f=fixture({firefox:true,permissions:['websiteContent']});
+ assert.equal((await f.call({type:'GMH_REMOTE',url:translationFixture})).ok,true);
+ for(const url of locationFixtures)assert.equal((await f.call({type:'GMH_REMOTE',url})).ok,false);
+ assert.deepEqual(f.requests.map(r=>r.u),[translationFixture]);
+});
+test('Firefox location permission does not authorize translation',async()=>{
+ const f=fixture({firefox:true,permissions:['locationInfo']});
+ for(const url of locationFixtures)assert.equal((await f.call({type:'GMH_REMOTE',url})).ok,true);
+ assert.equal((await f.call({type:'GMH_REMOTE',url:translationFixture})).ok,false);
+ assert.deepEqual(f.requests.map(r=>r.u),locationFixtures);
+ for(const request of f.requests){
+  assert.equal(request.o.credentials,'omit');
+  assert.equal(request.o.redirect,'error');
+  assert.equal(request.o.referrerPolicy,'no-referrer');
+ }
+});
+
+test('Firefox rechecks optional grants after revocation',async()=>{
+ const permissions=['websiteContent','locationInfo'];
+ const f=fixture({firefox:true,permissions});
+ for(const url of [translationFixture,...locationFixtures])
+  assert.equal((await f.call({type:'GMH_REMOTE',url})).ok,true);
+ permissions.splice(0,permissions.length);
+ for(const url of [translationFixture,...locationFixtures]){
+  const result=await f.call({type:'GMH_REMOTE',url});
+  assert.equal(result.ok,false);
+  assert.match(result.error,/Enable optional permission/);
+ }
+ assert.deepEqual(f.requests.map(r=>r.u),[translationFixture,...locationFixtures]);
+ assert.deepEqual(f.permissionChecks,[['websiteContent'],['locationInfo'],['locationInfo'],['locationInfo'],['websiteContent'],['locationInfo'],['locationInfo'],['locationInfo']]);
+});
+test('Firefox both grants preserve endpoint restrictions and private fetch options',async()=>{
+ const f=fixture({firefox:true,permissions:['websiteContent','locationInfo']});
+ for(const url of [translationFixture,...locationFixtures])
+  assert.equal((await f.call({type:'GMH_REMOTE',url})).ok,true);
+ for(const url of [translationFixture+'&history=secret','https://ipwho.is/?q=history'])
+  assert.equal((await f.call({type:'GMH_REMOTE',url})).error,'endpoint-denied');
+ assert.deepEqual(f.requests.map(r=>r.u),[translationFixture,...locationFixtures]);
+ assert.equal(f.permissionChecks.length,4);
+ for(const {o} of f.requests){
+  assert.equal(o.credentials,'omit');
+  assert.equal(o.redirect,'error');
+  assert.equal(o.referrerPolicy,'no-referrer');
+  assert.equal(o.cache,'no-store');
+ }
+});
