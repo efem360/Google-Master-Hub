@@ -41,6 +41,12 @@ try {
  check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
+ // Form-only drawers must be searchable by visible labels, not just by summary.
+ await page.locator('#goai-panel-search').fill('Çevrilecek metin');
+ check('panel search finds form-only translation drawer',await page.locator('details:has(#goai-translate-text)').isVisible());
+ check('panel search hides unrelated hotel drawer',!(await page.locator('details:has(#goai-hotel-search)').isVisible()));
+ await page.locator('#goai-panel-search').fill('');
+ check('clearing panel search restores hotel drawer',await page.locator('details:has(#goai-hotel-search)').isVisible());
  // No actual remote request: substitute service-worker fetch with a controlled response.
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
  await page.locator('#goai-content details').first().locator('summary').click();

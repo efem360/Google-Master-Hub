@@ -39,6 +39,55 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Panel search must include form-only tools and match hidden rows reliably.
+start=s.index('function applyPanelSearch() {')
+end=s.index('\npanelSearch.addEventListener',start)
+s=s[:start]+'''function applyPanelSearch() {
+  const term = (panelSearch.value || '').trim().toLocaleLowerCase('tr-TR');
+  // textContent is independent of the previous filter's hidden state.
+  const matches = el => !!el && [
+    el.textContent || '',
+    el.getAttribute('title') || '',
+    el.getAttribute('aria-label') || '',
+    el.getAttribute('placeholder') || ''
+  ].join(' ').toLocaleLowerCase('tr-TR').includes(term);
+  const drawers = [...panelContent.querySelectorAll('details.goai-drawer')];
+  const days = [...panelContent.querySelectorAll('.goai-day-drawer')];
+  const matchedSections = [...drawers,...days].filter(el=>matches(el.querySelector(':scope > summary')));
+  const insideMatchedSection = el=>matchedSections.some(section=>section.contains(el));
+
+  panelContent.querySelectorAll('.goai-choice,.goai-history').forEach(el => {
+    const grid=el.closest('.goai-grid');
+    const title=grid?.previousElementSibling;
+    const groupMatches=title?.classList.contains('goai-title') && matches(title);
+    el.hidden = !!term && !matches(el) && !insideMatchedSection(el) && !groupMatches;
+  });
+
+  days.forEach(day => {
+    const visibleRows=[...day.querySelectorAll('.goai-history')].some(el=>!el.hidden);
+    day.hidden = !!term && !insideMatchedSection(day) && !visibleRows;
+  });
+
+  panelContent.querySelectorAll('.goai-grid').forEach(grid => {
+    const choices = [...grid.querySelectorAll('.goai-choice')];
+    if(choices.length) grid.hidden = !!term && !choices.some(el => !el.hidden);
+  });
+
+  panelContent.querySelectorAll('.goai-title').forEach(title => {
+    const next = title.nextElementSibling;
+    if(next && next.classList.contains('goai-grid')) {
+      title.hidden = !!term && !matches(title) && next.hidden;
+    }
+  });
+
+  drawers.forEach(drawer => {
+    const visibleItems = [...drawer.querySelectorAll('.goai-choice,.goai-history,.goai-day-drawer')].some(el => !el.hidden);
+    const formMatches = [...drawer.querySelectorAll('input,textarea,select,button')].some(matches);
+    // Form-only drawers (hotel, translation, site filters) are searchable too.
+    drawer.hidden = !!term && !matches(drawer) && !formMatches && !visibleItems;
+  });
+}
+'''+s[end:]
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
