@@ -40,6 +40,32 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
+# Future travel uses the user's calendar day, not UTC (which may differ near midnight).
+replace('function validDate(v) {','function validDate(v, futureOnly=false) {')
+replace("  return !isNaN(d) && d.toISOString().slice(0,10)===v;",
+        '''  if(isNaN(d) || d.toISOString().slice(0,10)!==v) return false;
+  if(!futureOnly) return true;
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  return v>=today;''')
+replace("    if(state.flightTripType==='roundtrip' && (!validDate(returning) || returning<departure)) {",
+        '''    if(!validDate(departure,true)) {
+      explain('Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.');
+      return;
+    }
+    if(state.flightTripType==='roundtrip' && (!validDate(returning) || returning<departure)) {''')
+replace('''    const params=new URLSearchParams();
+    params.set('q',city);''',
+        '''    if([state.hotelCheckin,state.hotelCheckout].some(v=>validDate(v)&&!validDate(v,true))) {
+      explain('Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.');
+      return;
+    }
+    const params=new URLSearchParams();
+    params.set('q',city);''')
+replace("      'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',",
+        '''      'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',
+      'Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.',
+      'Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.',''')
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
 for browser in ('chrome','firefox'):

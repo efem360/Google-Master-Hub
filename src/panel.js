@@ -685,10 +685,14 @@ function googleUrl(q,extra={}) {
   return `https://${country[0]}/search?${p.toString()}`;
 }
 
-function validDate(v) {
+function validDate(v, futureOnly=false) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const d = new Date(v+'T00:00:00Z');
-  return !isNaN(d) && d.toISOString().slice(0,10)===v;
+  if(isNaN(d) || d.toISOString().slice(0,10)!==v) return false;
+  if(!futureOnly) return true;
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  return v>=today;
 }
 
 function query() {
@@ -1951,6 +1955,10 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
       explain('Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.');
       return;
     }
+    if(!validDate(departure,true)) {
+      explain('Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.');
+      return;
+    }
     if(state.flightTripType==='roundtrip' && (!validDate(returning) || returning<departure)) {
       explain('Dönüş tarihi eksik veya geçersiz','Dönüş tarihi, gidiş tarihinden önce olamaz.');
       return;
@@ -2003,6 +2011,10 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
     const city=state.hotelCity.trim();
     if(!city) {
       explain('Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.');
+      return;
+    }
+    if([state.hotelCheckin,state.hotelCheckout].some(v=>validDate(v)&&!validDate(v,true))) {
+      explain('Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.');
       return;
     }
     const params=new URLSearchParams();
@@ -2748,6 +2760,8 @@ function collectPanelStrings() {
       'Google ülke ayarı','Uçuş bilgileri eksik',
       'Kalkış ve varış şehirlerini ayrı ayrı gir.',
       'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',
+      'Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.',
+      'Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.',
       'Dönüş tarihi eksik veya geçersiz','Dönüş tarihi, gidiş tarihinden önce olamaz.',
       'Google Uçuş araması','Hazırlanan uçuş araması yeni sekmede açılıyor.',
       'Uçuş bağlantısı kopyalandı',

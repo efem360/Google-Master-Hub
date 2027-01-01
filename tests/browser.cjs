@@ -41,6 +41,25 @@ try {
  check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
+ // Historic dates must be rejected locally before any Google Travel tab or clipboard action.
+ const travelFlightSummary=page.locator('details:has(#goai-flight-search) > summary');
+ await travelFlightSummary.click();
+ await page.locator('#goai-flight-from').fill('ESB');await page.locator('#goai-flight-to').fill('IST');
+ await page.locator('#goai-flight-date').fill('2000-01-01');await page.locator('#goai-flight-oneway').click();
+ const travelPageCount=context.pages().length;
+ await page.locator('#goai-flight-search').click();
+ check('past flight date blocked before opening a tab',context.pages().length===travelPageCount&&(await page.locator('#goai-explain-body').textContent()).includes('Geçmiş uçuş tarihi'));
+ await page.locator('#goai-flight-copy').click();
+ check('past flight date blocked before copy',(await page.locator('#goai-explain-body').textContent()).includes('Geçmiş uçuş tarihi'));
+ await travelFlightSummary.click();
+ const travelHotelSummary=page.locator('details:has(#goai-hotel-search) > summary');
+ await travelHotelSummary.click();await page.locator('#goai-hotel-city').fill('Ankara');
+ await page.locator('#goai-hotel-checkin').fill('2000-01-01');
+ await page.locator('#goai-hotel-checkout').fill('2000-01-02');
+ await page.locator('#goai-hotel-search').click();
+ check('past hotel dates blocked before opening a tab',context.pages().length===travelPageCount&&(await page.locator('#goai-explain-body').textContent()).includes('Geçmiş konaklama tarihi'));
+ await travelHotelSummary.click();
+
  // No actual remote request: substitute service-worker fetch with a controlled response.
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
  await page.locator('#goai-content details').first().locator('summary').click();
