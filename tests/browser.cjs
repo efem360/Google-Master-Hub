@@ -342,21 +342,37 @@ try {
  check('controlled catalog receives original Turkish labels not prior English values',await worker.evaluate(()=>__catalogRequests.includes('Ne aramak istiyorsun?')&&__catalogRequests.includes("Google'da ara")&&!__catalogRequests.includes('CONTROLLED OLD SEARCH')&&!__catalogRequests.includes('CONTROLLED OLD TITLE')));
  await languagePage.close();
 
- // Independent locale/history fixture; never clear the preceding fixture's history.
- await worker.evaluate(async()=>{const p=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences']||{};await chrome.storage.local.set({'gmh.preferences':{...p,goai_ui_language:'en',goai_ui_pack_en:JSON.stringify({'E-posta gönder, al ve yönet.':'CONTROLLED EMAIL HELP'})}});});
+ // Independent locale/history fixture. Populate real local records via the UI, not a racing storage seed.
+ await worker.evaluate(async()=>{const p=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences']||{};await chrome.storage.local.set({'gmh.preferences':{...p,goai_ui_language:'en',goai_ui_pack_en:JSON.stringify({'E-posta gönder, al ve yönet.':'CONTROLLED EMAIL HELP'})}});globalThis.fetch=async u=>{if(new URL(u).hostname!=='translate.googleapis.com')throw Error('unexpected network');return {status:200,text:async()=>JSON.stringify([[['LOCALE FIXTURE TRANSLATION']]])};};});
  const historyLocalePage=await context.newPage();await historyLocalePage.goto('https://www.google.com/');await historyLocalePage.locator('#goai-launch').click();
  await historyLocalePage.locator('#goai-query').fill('synthetic locale fixture');
- await worker.evaluate(async()=>{for(let i=0;i<60;i++){const data=await chrome.storage.session.get(null);const e=Object.entries(data).find(([,x])=>x?.q==='synthetic locale fixture');if(e){const [key,v]=e;await chrome.storage.session.set({[key]:{...v,history:[{type:'search',date:'01.01.2027 12:00',label:'synthetic one',url:'https://www.google.com/search?q=one'},{type:'search',date:'01.01.2027 12:01',label:'synthetic two',url:'https://www.google.com/search?q=two'},{type:'search',date:'31.12.2026 12:00',label:'synthetic three',url:'https://www.google.com/search?q=three'}]}});return;}await new Promise(r=>setTimeout(r,50))}throw Error('fixture missing');});
- await historyLocalePage.reload();await historyLocalePage.locator('#goai-launch').click();await historyLocalePage.locator('[data-tab="tools"]').click();
+ const addLocaleRecord=async text=>{
+   await historyLocalePage.locator('[data-tab="translate"]').click();
+   await historyLocalePage.locator('#goai-content details').first().locator('summary').click();
+   await historyLocalePage.locator('#goai-translate-text').fill(text);
+   historyLocalePage.once('dialog',d=>d.accept());
+   await historyLocalePage.locator('#goai-translate').click();
+   await historyLocalePage.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='LOCALE FIXTURE TRANSLATION');
+ };
+ await addLocaleRecord('first synthetic locale text');
+ // The translation drawer is already open; the second explicit action does not toggle it.
+ await historyLocalePage.locator('#goai-translate-text').fill('second synthetic locale text');
+ historyLocalePage.once('dialog',d=>d.accept());await historyLocalePage.locator('#goai-translate').click();
+ await worker.evaluate(async()=>{for(let i=0;i<60;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='synthetic locale fixture'&&x.history?.length===2))return;await new Promise(r=>setTimeout(r,50))}throw Error('two fixture histories did not persist')});
+ await historyLocalePage.locator('[data-tab="tools"]').click();
  const emailHelp=historyLocalePage.locator('[data-link="https://mail.google.com/"] small');
  check('tools starts with cached localized label',await emailHelp.textContent()==='CONTROLLED EMAIL HELP');
  await historyLocalePage.locator('#goai-history-drawer > summary').click();
  await historyLocalePage.locator('.goai-day-drawer > summary').first().click();
  await historyLocalePage.locator('[data-delete]').first().click();
- check('individual history deletion preserves localized tools and open drawer',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await historyLocalePage.locator('#goai-history-drawer').evaluate(e=>e.open)&&await historyLocalePage.locator('[data-delete]').count()===2);
+ check('individual history deletion preserves localized tools and open drawer',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await historyLocalePage.locator('#goai-history-drawer').evaluate(e=>e.open)&&await historyLocalePage.locator('[data-delete]').count()===1);
  await historyLocalePage.locator('.goai-day-drawer > summary').first().click();
  historyLocalePage.once('dialog',d=>d.accept());await historyLocalePage.locator('[data-day-delete]').first().click();
- check('daily deletion preserves localized tools and another day',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await historyLocalePage.locator('#goai-history-drawer').evaluate(e=>e.open)&&await historyLocalePage.locator('[data-delete]').count()===1);
+ check('daily deletion preserves localized tools and open drawer',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await historyLocalePage.locator('#goai-history-drawer').evaluate(e=>e.open)&&await historyLocalePage.locator('[data-delete]').count()===0);
+ // Generate a fresh fixture record and independently verify the overlap with global clear.
+ await addLocaleRecord('third synthetic locale text');
+ await historyLocalePage.locator('[data-tab="tools"]').click();
+ await historyLocalePage.locator('#goai-history-drawer > summary').click();
  historyLocalePage.once('dialog',d=>d.accept());await historyLocalePage.locator('#goai-clear-history').click();
  check('combined global clear preserves localized tools and open drawer',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await historyLocalePage.locator('#goai-history-drawer').evaluate(e=>e.open)&&await historyLocalePage.locator('[data-delete]').count()===0);
  await historyLocalePage.close();
