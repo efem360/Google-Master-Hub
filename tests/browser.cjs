@@ -41,6 +41,24 @@ try {
  check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
+ // Identical endpoints must not open a travel page or permit copying an invalid route.
+ const flightSummary=page.locator('details:has(#goai-flight-search) > summary');
+ await flightSummary.click();
+ await page.locator('#goai-flight-from').fill('IST');
+ await page.locator('#goai-flight-to').fill('ist');
+ await page.locator('#goai-flight-date').fill('2027-02-08');
+ await page.locator('#goai-flight-oneway').click();
+ const beforeFlight=context.pages().length;
+ await page.locator('#goai-flight-search').click();
+ check('same airport rejected in search',context.pages().length===beforeFlight&&(await page.locator('#goai-explain-body').textContent()).includes('Kalkış ve varış aynı'));
+ await page.locator('#goai-flight-copy').click();
+ check('same airport rejected in copy action',(await page.locator('#goai-explain-body').textContent()).includes('Kalkış ve varış aynı'));
+ await page.locator('#goai-flight-to').fill('SAW');
+ const [flightPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-flight-search').click()]);
+ await flightPopup.waitForURL(u=>u.pathname==='/travel/flights');
+ check('distinct airports still form a controlled flight URL',new URL(flightPopup.url()).searchParams.get('q')==='Flights from IST to SAW');
+ await flightPopup.close();
+ await flightSummary.click();
  // No actual remote request: substitute service-worker fetch with a controlled response.
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
  await page.locator('#goai-content details').first().locator('summary').click();

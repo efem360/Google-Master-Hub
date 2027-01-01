@@ -1947,6 +1947,12 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
       explain('Uçuş bilgileri eksik','Kalkış ve varış şehirlerini ayrı ayrı gir.');
       return;
     }
+    const normalizedFrom=from.normalize('NFC').replace(/\s+/g,' ');
+    const normalizedTo=to.normalize('NFC').replace(/\s+/g,' ');
+    if(['en','tr'].some(locale=>normalizedFrom.localeCompare(normalizedTo,locale,{sensitivity:'accent'})===0)){
+      explain('Kalkış ve varış aynı','Farklı bir kalkış ve varış şehri veya havalimanı seç.');
+      return;
+    }
     if(!validDate(departure)) {
       explain('Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.');
       return;
@@ -2747,6 +2753,7 @@ function collectPanelStrings() {
       'Arama biçimi kaldırıldı','Akıllı arama biçimi devre dışı bırakıldı.',
       'Google ülke ayarı','Uçuş bilgileri eksik',
       'Kalkış ve varış şehirlerini ayrı ayrı gir.',
+      'Kalkış ve varış aynı','Farklı bir kalkış ve varış şehri veya havalimanı seç.',
       'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',
       'Dönüş tarihi eksik veya geçersiz','Dönüş tarihi, gidiş tarihinden önce olamaz.',
       'Google Uçuş araması','Hazırlanan uçuş araması yeni sekmede açılıyor.',
