@@ -55,6 +55,14 @@ try {
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
+ await page.locator('#goai-history-drawer > summary').click();
+ const [csvFile]=await Promise.all([page.waitForEvent('download'),page.locator('#goai-export-csv').click()]);
+ const csvText=fs.readFileSync(await csvFile.path(),'utf8');
+ check('explicit CSV export retains saved translation input and output',csvText.includes('non-private synthetic text')&&csvText.includes('CONTROLLED TRANSLATION'));
+ const [txtFile]=await Promise.all([page.waitForEvent('download'),page.locator('#goai-export-txt').click()]);
+ const txtText=fs.readFileSync(await txtFile.path(),'utf8');
+ check('explicit TXT export retains saved translation contents',txtText.includes('non-private synthetic text')&&txtText.includes('CONTROLLED TRANSLATION'));
+
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
  // Wait for queued state bridge commits, then same tab reload restores state.
  await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'))return;await new Promise(r=>setTimeout(r,50))}throw Error('state not persisted')});
