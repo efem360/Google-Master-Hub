@@ -25,6 +25,7 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund --package-lock=false
           npx --no-install playwright install --with-deps chromium
       - run: npm run test:browser
+      - run: node tests/original-parity.cjs
       - name: Record package hashes
         run: (cd dist && sha256sum *.zip > SHA256SUMS)
       - name: Upload tested Chromium and built Firefox package
