@@ -2911,21 +2911,7 @@ async function applySelectedUiLanguage() {
 
   if(!languages.some(l=>l[0]===nextLanguage && l[0]!=='auto')) return;
 
-  if(nextLanguage==='tr') {
-    uiApplyGeneration++;
-    state.uiLanguage='tr';
-    activeUiDictionary={};
-    persistentSet('goai_ui_language','tr');
-    save();
-    panel.dir='ltr';
-    render();
-    explain('Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.');
-
-    if(applyButton) applyButton.textContent='Uygula';
-    return;
-  }
-
-  if(!confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
+  if(nextLanguage!=='tr' && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
   uiApplyInProgress=true;
   const generation=++uiApplyGeneration;
   const previousLanguage=state.uiLanguage||'tr';
@@ -2938,27 +2924,27 @@ async function applySelectedUiLanguage() {
   panel.classList.add('goai-translating');
 
   try {
-    const strings=collectPanelStrings();
+    let dictionary={};
+    if(nextLanguage!=='tr') {
+      const strings=collectPanelStrings();
+      if(applyButton) applyButton.textContent='İndiriliyor';
+      dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+      if(generation!==uiApplyGeneration) return;
 
-    if(applyButton) applyButton.textContent='İndiriliyor';
+      // Activate only after the entire package has been acknowledged.
+      await persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
+    }
 
-    const dictionary=await translateUiCatalog(strings,nextLanguage,generation);
-
-    if(generation!==uiApplyGeneration) return;
-
-    // Paket tek seferde yazılır; yarım paket aktif dile geçirilmez.
-    persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
-
+    await persistentSet('goai_ui_language',nextLanguage);
     activeUiDictionary=dictionary;
     state.uiLanguage=nextLanguage;
-
-    persistentSet('goai_ui_language',nextLanguage);
     save();
 
     panel.dir=(nextLanguage==='ar'||nextLanguage==='he')?'rtl':'ltr';
     panel.classList.remove('goai-translating');
 
     render();
+    if(nextLanguage==='tr') explain('Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.');
 
   } catch(error) {
     state.uiLanguage=previousLanguage;

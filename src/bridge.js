@@ -18,7 +18,17 @@ const GMH=(()=>{
     return chain;
   }
   function getPreference(key,fallback){return Object.hasOwn(prefs,key)?prefs[key]:fallback;}
-  function setPreference(key,value){prefs[key]=value;return enqueue('GMH_PREF',{key,value});}
+  function setPreference(key,value){
+    // The UI language must reflect acknowledged storage, not an optimistic cache.
+    const operation=chain.catch(()=>{}).then(async()=>{
+      const reply=await send('GMH_PREF',{key,value});
+      if(!reply?.ok)throw new Error(reply?.error||'Preference save failed');
+      prefs[key]=value;
+      return reply;
+    });
+    chain=operation.catch(()=>{}); // A failed write must not poison later saves.
+    return operation;
+  }
   function saveState(state){return enqueue('GMH_STATE',{state:JSON.parse(JSON.stringify(state))});}
   async function remote(url,timeout){
     const reply=await send('GMH_REMOTE',{url,timeout});
