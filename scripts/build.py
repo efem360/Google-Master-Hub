@@ -30,6 +30,8 @@ assert m and '${' not in m.group(1)
 css=m.group(1)
 s=s[:a]+s[b:]
 s=s.replace('GM_xmlhttpRequest({','GMH.request({')
+# Normalize the site field before deciding whether a filter exists.
+replace("  if(state.site.trim()) {\n    q+=' site:'+state.site.trim().replace(/^https?:\\/\\//,'').replace(/\\/+$/,'');\n  }","  const site=state.site.trim().replace(/^https?:\\/\\//i,'').replace(/\\/+$/,'').trim();\n  if(site) q+=' site:'+site;")
 replace('onclick="navigator.clipboard.writeText(this.dataset.copy).then(()=>{this.textContent=\'✓\'}).catch(()=>{this.textContent=\'×\'})"','')
 replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=currencyResult.querySelector('[data-copy]');
     if(copy) copy.addEventListener('click',async()=>{
