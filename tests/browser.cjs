@@ -65,6 +65,19 @@ try {
  await page.keyboard.press('Control+Shift+o');
  check('keyboard opens panel',await page.locator('#goai-panel').isVisible());
  check('no page script errors',errs.length===0);
+ // Seed a previously downloaded controlled language pack. No remote calls.
+ await worker.evaluate(async()=>{const data=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences']||{};await chrome.storage.local.set({'gmh.preferences':{...data,goai_ui_language:'en',goai_ui_pack_en:JSON.stringify({'Her pikselinde alın teri var.':'CONTROLLED SLOGAN ONE','Satır satır işlendi.':'CONTROLLED SLOGAN TWO'})}});});
+ const sloganPage=await context.newPage();
+ await sloganPage.goto('https://www.google.com/');
+ await sloganPage.locator('#goai-launch').click();
+ const slogan=sloganPage.locator('#goai-dynamic-slogan');
+ check('restored translated slogan renders immediately',(await slogan.textContent())==='CONTROLLED SLOGAN ONE');
+ await sloganPage.waitForFunction(()=>document.getElementById('goai-dynamic-slogan').textContent==='CONTROLLED SLOGAN TWO',{},{timeout:8000});
+ check('translated slogan rotates without reverting to Turkish',(await slogan.textContent())==='CONTROLLED SLOGAN TWO');
+ await sloganPage.locator('#goai-ui-language').selectOption('tr');
+ await sloganPage.locator('#goai-ui-apply').click();
+ check('switching to Turkish restores original slogans',['Her pikselinde alın teri var.','Satır satır işlendi.','Sabırla örüldü, özenle sunuldu.'].includes(await slogan.textContent()));
+ await sloganPage.close();
  const mobile=await context.newPage();await mobile.setViewportSize({width:350,height:720});await mobile.goto('https://www.google.com.tr/');await mobile.locator('#goai-launch').click();
  const box=await mobile.locator('#goai-panel').boundingBox();
  check('mobile panel fits width',box.x>=0&&box.x+box.width<=350);

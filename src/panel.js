@@ -511,12 +511,18 @@ const slogans = [
 
 let sloganIndex = 0;
 
+function renderSlogan() {
+  const el=root.querySelector('#goai-dynamic-slogan');
+  if(!el) return;
+  const localized=state.uiLanguage!=='tr' ? slogans.map(value=>activeUiDictionary?.[value])
+    .filter(value=>typeof value==='string'&&value.trim()) : [];
+  const available=localized.length ? localized : slogans;
+  el.textContent=available[sloganIndex%available.length];
+}
 setInterval(() => {
-  const el = root.querySelector('#goai-dynamic-slogan');
-  if (!el) return;
-  sloganIndex = (sloganIndex + 1) % slogans.length;
-  el.textContent = slogans[sloganIndex];
-}, 5000);
+  sloganIndex=(sloganIndex+1)%slogans.length;
+  renderSlogan();
+},5000);
 
 const panel = $('#goai-panel');
 const input = $('#goai-query');
@@ -2643,10 +2649,11 @@ function applyUiPackageToPanel() {
   const lang=state.uiLanguage||'tr';
 
   if(lang==='tr') {
+    renderSlogan();
     const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
     let node;
     while((node=walker.nextNode())) {
-      if(node.__goaiOriginal!==undefined) node.nodeValue=node.__goaiOriginal;
+      if(node.parentElement?.id!=='goai-dynamic-slogan'&&node.__goaiOriginal!==undefined) node.nodeValue=node.__goaiOriginal;
     }
 
     panel.querySelectorAll('[data-goai-original-placeholder],[data-goai-original-title],[data-goai-original-aria]').forEach(el=>{
@@ -2660,13 +2667,14 @@ function applyUiPackageToPanel() {
   const dict=activeUiDictionary && Object.keys(activeUiDictionary).length
     ? activeUiDictionary : loadUiPackage(lang);
   activeUiDictionary=dict;
+  renderSlogan();
 
   const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
   let node;
 
   while((node=walker.nextNode())) {
     const parent=node.parentElement;
-    if(!parent || parent.closest('script,style,input,textarea,.goai-preview,.goai-history,.goai-example,#goai-ui-language')) continue;
+    if(!parent || parent.closest('script,style,input,textarea,.goai-preview,.goai-history,.goai-example,#goai-ui-language,#goai-dynamic-slogan')) continue;
 
     if(node.__goaiOriginal===undefined) node.__goaiOriginal=node.nodeValue;
     const original=node.__goaiOriginal;
@@ -2697,7 +2705,7 @@ function applyUiPackageToPanel() {
 
 function collectPanelStrings() {
   const strings=new Set();
-  const privateArea='script,style,.goai-preview,.goai-history,#goai-history-drawer,.goai-example,#goai-explain-body,#goai-token-count,#goai-ui-language,#goai-translation-result,#goai-currency-result,#goai-ip,#goai-browser,#goai-platform,#goai-screen,#goai-language,#goai-timezone';
+  const privateArea='#goai-dynamic-slogan,script,style,.goai-preview,.goai-history,#goai-history-drawer,.goai-example,#goai-explain-body,#goai-token-count,#goai-ui-language,#goai-translation-result,#goai-currency-result,#goai-ip,#goai-browser,#goai-platform,#goai-screen,#goai-language,#goai-timezone';
   const isPrivate=element=>!element || !!element.closest(privateArea);
 
   const scan=()=>{
@@ -2737,6 +2745,7 @@ function collectPanelStrings() {
     state.tab='tools'; renderTools(); scan();
 
     scan();
+    slogans.forEach(value=>strings.add(value));
 
     [
       'Nasıl yardımcı olabilirim?','Hoş geldin!',

@@ -39,6 +39,30 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Rotate slogans using the active offline UI dictionary and collect all canonical text.
+replace('''setInterval(() => {
+  const el = root.querySelector('#goai-dynamic-slogan');
+  if (!el) return;
+  sloganIndex = (sloganIndex + 1) % slogans.length;
+  el.textContent = slogans[sloganIndex];
+}, 5000);''','''function renderSlogan() {
+  const el=root.querySelector('#goai-dynamic-slogan');
+  if(!el) return;
+  const localized=state.uiLanguage!=='tr' ? slogans.map(value=>activeUiDictionary?.[value])
+    .filter(value=>typeof value==='string'&&value.trim()) : [];
+  const available=localized.length ? localized : slogans;
+  el.textContent=available[sloganIndex%available.length];
+}
+setInterval(() => {
+  sloganIndex=(sloganIndex+1)%slogans.length;
+  renderSlogan();
+},5000);''')
+replace("  if(lang==='tr') {\n    const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);","  if(lang==='tr') {\n    renderSlogan();\n    const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);")
+replace('      if(node.__goaiOriginal!==undefined) node.nodeValue=node.__goaiOriginal;', "      if(node.parentElement?.id!=='goai-dynamic-slogan'&&node.__goaiOriginal!==undefined) node.nodeValue=node.__goaiOriginal;")
+replace('  activeUiDictionary=dict;\n\n  const walker=', '  activeUiDictionary=dict;\n  renderSlogan();\n\n  const walker=')
+replace("if(!parent || parent.closest('script,style,input,textarea,.goai-preview,.goai-history,.goai-example,#goai-ui-language')) continue;", "if(!parent || parent.closest('script,style,input,textarea,.goai-preview,.goai-history,.goai-example,#goai-ui-language,#goai-dynamic-slogan')) continue;")
+replace("const privateArea='script,style,.goai-preview", "const privateArea='#goai-dynamic-slogan,script,style,.goai-preview")
+replace("    scan();\n\n    [\n      'Nasıl yardımcı olabilirim?'", "    scan();\n    slogans.forEach(value=>strings.add(value));\n\n    [\n      'Nasıl yardımcı olabilirim?'")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
