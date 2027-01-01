@@ -37,8 +37,345 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
       catch (_) { copy.textContent='×'; }
     });
     const timestamp=src.t||currencyFeed.generated;""")
+# Validate optional hotel dates before constructing a travel search, matching
+# the existing flight date validation and preserving undated search behavior.
+replace("    const params=new URLSearchParams();\n    params.set('q',city);",'''    const checkin=state.hotelCheckin||'';
+    const checkout=state.hotelCheckout||'';
+    if((checkin&&!validDate(checkin))||(checkout&&!validDate(checkout))) {
+      explain('Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.');
+      return;
+    }
+    if(checkin&&checkout&&checkout<=checkin) {
+      explain('Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.');
+      return;
+    }
+    const params=new URLSearchParams();
+    params.set('q',city);''')
+replace("'Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.',","'Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.',\n      'Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.',\n      'Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.',")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# A successful refresh records exactly the fresh conversion; a failed/pending
+# refresh must never re-expose an older result when the user edits the amount.
+currency_start=s.index("  const amount=currencyNumber(currencyAmount.value);",s.index("currencyAction.onclick=()=>"))
+currency_end=s.index("  loadCurrencyFeed(true);",currency_start)
+currency_log=s[currency_start:currency_end]
+currency_log="\n".join(("  "+line if line else "") for line in currency_log.rstrip().splitlines())+"\n"
+s=s[:currency_start]+s[currency_end:]
+replace("  const loadCurrencyFeed=force=>{", "  const logCurrencyConversion=()=>{\n    if(state.currencySource==='google')return;\n"+currency_log.replace("currencyNumber(currencyAmount.value)","currencyNumber(state.amount)")+"  };\n\n  const loadCurrencyFeed=force=>{")
+replace("    currencyLoading=true;\n    const requestNo=++currencyRequestNo;","    // Never expose a previous rate while the refresh is pending or failed.\n    currencyFeed=null;\n    currencyLastLoaded=0;\n    currencyLoading=true;\n    const requestNo=++currencyRequestNo;")
+replace("          renderCurrencyResult();\n\n        }catch(error){\n          currencyLoading=false;","          renderCurrencyResult();\n          logCurrencyConversion();\n\n        }catch(error){\n          currencyFeed=null;\n          currencyLoading=false;")
+# Wait for the native extension's persistent writes before switching the UI.
+# The pinned userscript is immutable; apply the native adapter change here.
+start=s.index('async function applySelectedUiLanguage() {')
+end=s.index('\nfunction render()',start)
+old=s[start:end]
+new=old.replace('''  if(nextLanguage==='tr') {
+    uiApplyGeneration++;
+    state.uiLanguage='tr';
+    activeUiDictionary={};
+    persistentSet('goai_ui_language','tr');
+    save();
+    panel.dir='ltr';
+    render();
+    explain('Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.');
+
+    if(applyButton) applyButton.textContent='Uygula';
+    return;
+  }
+
+  if(!confirm(''', '''  if(nextLanguage!=='tr' && !confirm(''')
+new=new.replace('''    const strings=collectPanelStrings();
+
+    if(applyButton) applyButton.textContent='İndiriliyor';
+
+    const dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+
+    if(generation!==uiApplyGeneration) return;
+
+    // Paket tek seferde yazılır; yarım paket aktif dile geçirilmez.
+    persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
+
+    activeUiDictionary=dictionary;
+    state.uiLanguage=nextLanguage;
+
+    persistentSet('goai_ui_language',nextLanguage);
+    save();''','''    let dictionary={};
+    if(nextLanguage!=='tr') {
+      const strings=collectPanelStrings();
+      if(applyButton) applyButton.textContent='İndiriliyor';
+      dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+      if(generation!==uiApplyGeneration) return;
+
+      // Activate only after the entire package has been acknowledged.
+      await persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
+    }
+
+    await persistentSet('goai_ui_language',nextLanguage);
+    activeUiDictionary=dictionary;
+    state.uiLanguage=nextLanguage;
+    save();''')
+new=new.replace('''    render();
+
+  } catch(error) {''','''    render();
+    if(nextLanguage==='tr') explain('Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.');
+
+  } catch(error) {''')
+assert new!=old and "await persistentSet(UI_PACKAGE_PREFIX" in new and "await persistentSet('goai_ui_language'" in new
+s=s[:start]+new+s[end:]
+# Invalidate obsolete translation work whenever a request's inputs change.
+start=s.index("  $('#goai-source').onchange=")
+end=s.index("  const currencyFeedUrl=",start)
+old=s[start:end]
+new=old.replace("  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;save();};", "  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;invalidateTranslation();save();};")
+new=new.replace("  $('#goai-target').onchange=e=>{state.targetLang=e.target.value;save();};", "  $('#goai-target').onchange=e=>{state.targetLang=e.target.value;invalidateTranslation();save();};")
+new=new.replace("    $('#goai-target').value=state.targetLang;\n    save();", "    $('#goai-target').value=state.targetLang;\n    invalidateTranslation();\n    save();")
+new=new.replace("  let textTranslationRun=0;",'''  let textTranslationRun=0;
+
+  function invalidateTranslation() {
+    textTranslationRun++;
+    translationResult.textContent='Çeviri burada görüntülenecek.';
+    translationResult.classList.add('empty');
+    translationStatus.textContent='Çeviri doğrudan panel içinde yapılır.';
+  }''')
+new=new.replace("state.translateText=e.target.value;save();", "state.translateText=e.target.value;invalidateTranslation();save();")
+new=new.replace("    const myRun=++textTranslationRun;\n    translationStatus.textContent='Çevriliyor...';\n    translationResult.classList.remove('empty');", '''    const myRun=++textTranslationRun;
+    const {sourceLang,targetLang}=state;
+    translationStatus.textContent='Çevriliyor...';
+    translationResult.textContent='';
+    translationResult.classList.add('empty');''')
+new=new.replace("googleTranslateText(state.sourceLang,state.targetLang,text)", "googleTranslateText(sourceLang,targetLang,text)")
+new=new.replace("if(myRun!==textTranslationRun) return;", "if(myRun!==textTranslationRun || !translationResult.isConnected) return;")
+new=new.replace("      translationResult.textContent=translated || '(Boş sonuç)';", "      translationResult.textContent=translated || '(Boş sonuç)';\n      if(translated) translationResult.classList.remove('empty');")
+new=new.replace("'Çeviri: '+state.sourceLang+' → '+state.targetLang", "'Çeviri: '+sourceLang+' → '+targetLang")
+new=new.replace("sourceLang:state.sourceLang,","sourceLang,").replace("targetLang:state.targetLang,","targetLang,")
+new=new.replace("String(state.sourceLang).toLowerCase()","String(sourceLang).toLowerCase()").replace("String(state.targetLang).toLowerCase()","String(targetLang).toLowerCase()")
+# Do not let a late clipboard completion replace a newer request's status.
+new=new.replace("    try {\n      await navigator.clipboard.writeText(text);\n      translationStatus.textContent='Kopyalandı ✓';", "    const copyRun=textTranslationRun;\n    try {\n      await navigator.clipboard.writeText(text);\n      if(copyRun===textTranslationRun && translationResult.isConnected) translationStatus.textContent='Kopyalandı ✓';")
+new=new.replace("      const temp=document.createElement('textarea');", "      if(copyRun!==textTranslationRun || !translationResult.isConnected) return;\n      const temp=document.createElement('textarea');")
+assert new!=old and new.count('invalidateTranslation()')==5 and 'const {sourceLang,targetLang}=state;' in new
+s=s[:start]+new+s[end:]
+# Keep only an in-flight public-IP promise; an explicitly consented retry
+# must work after temporary failure or network changes, while passive rerenders
+# display the last value without sending anything.
+replace("let systemInfoPromise=null;", "let systemInfoPromise=null;\nlet systemInfoResult=null;")
+replace('''  if(systemInfoPromise) {
+    systemInfoPromise.then(result=>{
+      const target=$('#goai-ip');
+      if(target) target.textContent=result;
+    });
+    return;
+  }
+
+  if(!requestPublicIp) return;''','''  if(systemInfoPromise) {
+    ip.textContent='Kontrol ediliyor…';
+    return;
+  }
+
+  if(systemInfoResult!==null) ip.textContent=systemInfoResult;
+  if(!requestPublicIp) return;''')
+replace('''systemInfoPromise.then(result=>{
+  const target=$('#goai-ip');
+  if(target) target.textContent=result;
+});''','''systemInfoPromise.then(result=>{
+  systemInfoResult=result;
+  systemInfoPromise=null;
+  const target=$('#goai-ip');
+  if(target) target.textContent=result;
+});''')
+# Panel search must include form-only tools and match hidden rows reliably.
+start=s.index('function applyPanelSearch() {')
+end=s.index('\npanelSearch.addEventListener',start)
+s=s[:start]+'''function applyPanelSearch() {
+  const term = (panelSearch.value || '').trim().toLocaleLowerCase('tr-TR');
+  // textContent is independent of the previous filter's hidden state.
+  const matches = el => !!el && [
+    el.textContent || '',
+    el.getAttribute('title') || '',
+    el.getAttribute('aria-label') || '',
+    el.getAttribute('placeholder') || ''
+  ].join(' ').toLocaleLowerCase('tr-TR').includes(term);
+  const drawers = [...panelContent.querySelectorAll('details.goai-drawer')];
+  const days = [...panelContent.querySelectorAll('.goai-day-drawer')];
+  const matchedSections = [...drawers,...days].filter(el=>matches(el.querySelector(':scope > summary')));
+  const insideMatchedSection = el=>matchedSections.some(section=>section.contains(el));
+
+  panelContent.querySelectorAll('.goai-choice,.goai-history').forEach(el => {
+    const grid=el.closest('.goai-grid');
+    const title=grid?.previousElementSibling;
+    const groupMatches=title?.classList.contains('goai-title') && matches(title);
+    el.hidden = !!term && !matches(el) && !insideMatchedSection(el) && !groupMatches;
+  });
+
+  days.forEach(day => {
+    const visibleRows=[...day.querySelectorAll('.goai-history')].some(el=>!el.hidden);
+    day.hidden = !!term && !insideMatchedSection(day) && !visibleRows;
+  });
+
+  panelContent.querySelectorAll('.goai-grid').forEach(grid => {
+    const choices = [...grid.querySelectorAll('.goai-choice')];
+    if(choices.length) grid.hidden = !!term && !choices.some(el => !el.hidden);
+  });
+
+  panelContent.querySelectorAll('.goai-title').forEach(title => {
+    const next = title.nextElementSibling;
+    if(next && next.classList.contains('goai-grid')) {
+      title.hidden = !!term && !matches(title) && next.hidden;
+    }
+  });
+
+  drawers.forEach(drawer => {
+    const visibleItems = [...drawer.querySelectorAll('.goai-choice,.goai-history,.goai-day-drawer')].some(el => !el.hidden);
+    const formMatches = [...drawer.querySelectorAll('input,textarea,select,button')].some(matches);
+    // Form-only drawers (hotel, translation, site filters) are searchable too.
+    drawer.hidden = !!term && !matches(drawer) && !formMatches && !visibleItems;
+  });
+}
+'''+s[end:]
+# Explicit vertical tactics must not inherit the general Google result mode.
+replace("  if(state.mode) p.set('udm',state.mode);",
+        "  if(state.mode && !Object.hasOwn(extra,'tbm')) p.set('udm',state.mode);")
+# The global history deletion button was rendered without a click handler.
+replace("  $('#goai-export-csv').onclick = () => {", """  $('#goai-clear-history').onclick=()=>{
+    if(!state.history.length) return;
+    const message='Tüm geçmiş kayıtları silinsin mi?';
+    if(!confirm(activeUiDictionary[message]||message)) return;
+    const savedScroll=scrollArea.scrollTop;
+    const wasOpen=$('#goai-history-drawer').open;
+    state.history=[];
+    save();
+    renderTools();
+    $('#goai-history-drawer').open=wasOpen;
+    scrollArea.scrollTop=savedScroll;
+    applyUiPackageToPanel();
+  };
+
+  $('#goai-export-csv').onclick = () => {""")
+replace("      'Kopyalama yapılamadı'", "      'Kopyalama yapılamadı','Tüm geçmiş kayıtları silinsin mi?'")
+# The recorded local currency result has no URL; give it a real copy payload.
+replace("function renderTools() {", """function historyCopyValue(h) {
+  if(h.copyText) return h.copyText;
+  if(h.url) return h.url;
+  if(h.type==='currency' && h.converted!=null && String(h.converted).trim() && h.to)
+    return String(h.converted)+' '+h.to;
+  return '';
+}
+
+function historyCopyTitle(h) {
+  if(h.type==='currency' && !h.url) return 'Sonucu kopyala';
+  return h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala';
+}
+
+function renderTools() {""")
+replace("""                      <button class="goai-btn goai-copy-link"
+                              data-copy-link="${h.index}"
+                              title="${h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala'}">⧉</button>""",
+        """                      ${historyCopyValue(h)?'<button class="goai-btn goai-copy-link" data-copy-link="'+h.index+'" title="'+esc(historyCopyTitle(h))+'">⧉</button>':''}""")
+replace("    const copyText=h.copyText||h.url;", "    const copyText=historyCopyValue(h);")
+replace("      b.title='Bağlantı kopyalandı';", "      b.title=h.url&&!h.copyText?'Bağlantı kopyalandı':'Kopyalandı ✓';")
+replace("          b.title=h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala';", "          b.title=historyCopyTitle(h);")
+replace("      alert('Bağlantı kopyalanamadı. Tarayıcı izinlerini kontrol edin.');",
+        "      alert('Kopyalanamadı. Tarayıcı izinlerini kontrol edin.');")
+# Enter used to commit an input-method candidate is not a search submission.
+replace("  if(e.key==='Enter') runSearch();",
+        "  if(e.key==='Enter' && !e.isComposing && e.keyCode!==229) runSearch();")
+# Interpret decimal and thousands separators without changing ambiguous Turkish defaults.
+number_start=s.index("  const currencyNumber=value=>{")
+number_end=s.index("  const currencyFormat=",number_start)
+s=s[:number_start]+r"""  const currencyNumber=value=>{
+    let raw=String(value??'').trim();
+    if(/\s/.test(raw)){
+      if(!/^[+-]?\d{1,3}(?:\s+\d{3})+(?:[.,]\d+)?$/.test(raw)) return NaN;
+      raw=raw.replace(/\s/g,'');
+    }
+    if(!/^[+-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)$/.test(raw)) return NaN;
+    const sign=raw.startsWith('-')?-1:1;
+    raw=raw.replace(/^[+-]/,'');
+    let normalized=raw;
+    const dot=raw.lastIndexOf('.'),comma=raw.lastIndexOf(',');
+    const grouped=(parts)=>/^[1-9]\d{0,2}$/.test(parts[0])&&parts.slice(1).every(part=>/^\d{3}$/.test(part));
+    if(dot>=0&&comma>=0){
+      const decimal=dot>comma?'.':',';
+      const grouping=decimal==='.'?',':'.';
+      const pieces=raw.split(decimal);
+      if(pieces.length!==2||!/^\d+$/.test(pieces[1])) return NaN;
+      const groups=pieces[0].split(grouping);
+      if(!grouped(groups)) return NaN;
+      normalized=groups.join('')+'.'+pieces[1];
+    }else if(dot>=0||comma>=0){
+      const separator=dot>=0?'.':',';
+      const parts=raw.split(separator);
+      if(parts.length>2){
+        if(!grouped(parts)) return NaN;
+        normalized=parts.join('');
+      }else if(separator==='.'&&grouped(parts)){
+        // A single dot with three trailing digits retains Turkish grouping.
+        // A leading zero or a longer integer part is a decimal, not grouping.
+        normalized=parts.join('');
+      }else normalized=parts.join('.');
+    }
+    const amount=sign*Number(normalized);
+    return Number.isFinite(amount)?amount:NaN;
+  };
+
+"""+s[number_end:]
+replace("const q=`${amount} ${state.from} to ${state.to}`;","const q=`${currencyNumber(amount)} ${state.from} to ${state.to}`;")
+# Match the native bridge's translation payload limit before requesting consent.
+replace("    if(!confirm('Çevirmek istediğiniz metin Google Translate hizmetine gönderilir. Özel veya gizli veri göndermeyin. Devam edilsin mi?')) return;",
+        """    if(text.length>16000) {
+      const message='Çeviri isteği en fazla 16.000 karakter olabilir. Metni kısaltıp tekrar deneyin.';
+      translationStatus.textContent=message;
+      explain('Metin çok uzun',message);
+      $('#goai-translate-text').focus();
+      return;
+    }
+    if(!confirm('Çevirmek istediğiniz metin Google Translate hizmetine gönderilir. Özel veya gizli veri göndermeyin. Devam edilsin mi?')) return;""")
+replace("      'Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.',",
+        "      'Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.',\n      'Metin çok uzun','Çeviri isteği en fazla 16.000 karakter olabilir. Metni kısaltıp tekrar deneyin.',")
+# Google search uses the selected currency pair, but not a bank buy/sell side.
+replace("    return [...new Set(['TRY',...codes])];","""    const googleCodes=state.currencySource==='google'
+      ?[state.from,state.to,...Object.values(currencyFeed?.sources||{}).flatMap(src=>Object.keys(src?.rows||{}))]
+        .filter(code=>typeof code==='string'&&/^[A-Z]{3}$/.test(code))
+      :[];
+    return [...new Set(['TRY',...codes,...googleCodes])];""")
+replace("    currencyFrom.disabled=isGoogle;\n    currencyTo.disabled=isGoogle;","    currencyFrom.disabled=false;\n    currencyTo.disabled=false;")
+replace("    if(state.currencySource!=='google'&&currencyFeed)\n      fillCurrencySelects();","    fillCurrencySelects();")
+# Both travel actions must reject an identical origin and destination.
+replace("    if(!validDate(departure)) {",'''    const normalizedFrom=from.normalize('NFC').replace(/\\s+/g,' ');
+    const normalizedTo=to.normalize('NFC').replace(/\\s+/g,' ');
+    if(['en','tr'].some(locale=>normalizedFrom.localeCompare(normalizedTo,locale,{sensitivity:'accent'})===0)){
+      explain('Kalkış ve varış aynı','Farklı bir kalkış ve varış şehri veya havalimanı seç.');
+      return;
+    }
+    if(!validDate(departure)) {''')
+replace("      'Kalkış ve varış şehirlerini ayrı ayrı gir.',","      'Kalkış ve varış şehirlerini ayrı ayrı gir.',\n      'Kalkış ve varış aynı','Farklı bir kalkış ve varış şehri veya havalimanı seç.',")
+# Reject contradictory advanced search filters before navigation or clipboard.
+replace("function query() {",'''function validateSearchDates() {
+  const after=state.after||'';
+  const before=state.before||'';
+  if((after&&!validDate(after))||(before&&!validDate(before))){
+    explain('Arama tarihi geçersiz','Geçerli bir başlangıç veya bitiş tarihi seç.');
+    return false;
+  }
+  if(after&&before&&after>before){
+    explain('Arama tarih aralığı geçersiz','Bitiş tarihi, başlangıç tarihinden önce olamaz.');
+    return false;
+  }
+  return true;
+}
+
+function query() {''')
+replace("function runSearch() {\n  const q=query();","function runSearch() {\n  if(!validateSearchDates()) return;\n  const q=query();")
+replace("$('#goai-copy').onclick=async()=>{\n  const text=query();","$('#goai-copy').onclick=async()=>{\n  if(!validateSearchDates()) return;\n  const text=query();")
+replace("      'Operatör kaldırıldı','Arama operatörü kaldırıldı.',","      'Operatör kaldırıldı','Arama operatörü kaldırıldı.',\n      'Arama tarihi geçersiz','Geçerli bir başlangıç veya bitiş tarihi seç.',\n      'Arama tarih aralığı geçersiz','Bitiş tarihi, başlangıç tarihinden önce olamaz.',")
+# All supported RTL scripts use the same layout on restore, success and failure.
+replace("async function applySelectedUiLanguage() {",'''function uiTextDirection(language) {
+  return ['ar','he','dv','ckb','ps','fa','sd','ur','ug','yi'].includes(language)?'rtl':'ltr';
+}
+
+async function applySelectedUiLanguage() {''')
+replace("panel.dir=(nextLanguage==='ar'||nextLanguage==='he')?'rtl':'ltr';","panel.dir=uiTextDirection(nextLanguage);")
+replace("panel.dir=(previousLanguage==='ar'||previousLanguage==='he')?'rtl':'ltr';","panel.dir=uiTextDirection(previousLanguage);")
+replace("panel.dir = (state.uiLanguage==='ar' || state.uiLanguage==='he') ? 'rtl' : 'ltr';","panel.dir = uiTextDirection(state.uiLanguage);")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
