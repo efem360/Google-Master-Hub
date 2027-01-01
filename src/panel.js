@@ -759,7 +759,7 @@ if(selectedOperators.length) {
     String(state.filetype||'')
       .split(/[,\s]+/)
       .map(x=>x.trim().replace(/^\./,'').toLowerCase())
-      .filter(x=>/^[a-z0-9]{2,10}$/.test(x))
+      .filter(x=>/^[a-z0-9]{1,10}$/.test(x))
   )];
 
   if(filetypes.length===1) {
