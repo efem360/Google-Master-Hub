@@ -2131,6 +2131,19 @@ if(h.type==='translate') {
   `;
 }
 
+function historyCopyValue(h) {
+  if(h.copyText) return h.copyText;
+  if(h.url) return h.url;
+  if(h.type==='currency' && h.converted!=null && String(h.converted).trim() && h.to)
+    return String(h.converted)+' '+h.to;
+  return '';
+}
+
+function historyCopyTitle(h) {
+  if(h.type==='currency' && !h.url) return 'Sonucu kopyala';
+  return h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala';
+}
+
 function renderTools() {
   const oldScroll=scrollArea.scrollTop;
 
@@ -2349,9 +2362,7 @@ function renderTools() {
 
                       ${h.url?'<button class="goai-btn" data-open-link="'+h.index+'" title="Bağlantıyı aç">↗</button>':''}
 
-                      <button class="goai-btn goai-copy-link"
-                              data-copy-link="${h.index}"
-                              title="${h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala'}">⧉</button>
+                      ${historyCopyValue(h)?'<button class="goai-btn goai-copy-link" data-copy-link="'+h.index+'" title="'+esc(historyCopyTitle(h))+'">⧉</button>':''}
 
                       <button class="goai-btn clear"
                               data-delete="${h.index}"
@@ -2424,7 +2435,7 @@ function renderTools() {
     const h=state.history[+b.dataset.copyLink];
     if(!h) return;
 
-    const copyText=h.copyText||h.url;
+    const copyText=historyCopyValue(h);
     if(!copyText) return;
 
     try {
@@ -2446,17 +2457,17 @@ function renderTools() {
 
       const oldText=b.textContent;
       b.textContent='✓';
-      b.title='Bağlantı kopyalandı';
+      b.title=h.url&&!h.copyText?'Bağlantı kopyalandı':'Kopyalandı ✓';
 
       setTimeout(()=>{
         if(b.isConnected) {
           b.textContent=oldText;
-          b.title=h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala';
+          b.title=historyCopyTitle(h);
         }
       },1200);
 
     } catch(error) {
-      alert('Bağlantı kopyalanamadı. Tarayıcı izinlerini kontrol edin.');
+      alert('Kopyalanamadı. Tarayıcı izinlerini kontrol edin.');
     }
   });
 
