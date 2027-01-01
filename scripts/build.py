@@ -39,6 +39,49 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Validate actual rate units and finite positive arithmetic before rendering or history.
+replace("  const renderCurrencyResult=()=>{", """  const currencyRate=(src,code,side)=>{
+    if(code==='TRY') return 1;
+    const row=src?.rows?.[code];
+    if(!row) return null;
+    const numeric=value=>typeof value==='number'||(typeof value==='string'&&value.trim()!=='');
+    if(!numeric(row[side])||(row.u!=null&&!numeric(row.u))) return null;
+    const value=Number(row[side]);
+    const unit=row.u==null?1:Number(row.u);
+    if(!Number.isFinite(value)||value<=0||!Number.isFinite(unit)||unit<=0) return null;
+    const rate=value/unit;
+    return Number.isFinite(rate)&&rate>0?rate:null;
+  };
+
+  const renderCurrencyResult=()=>{""")
+for indent,row in [('    ','src.rows[code]'),('    ','src?.rows?.[code]')]:
+    old=indent+"""const rate=code=>{
+      if(code==='TRY') return 1;
+
+      const row="""+row+""";
+      if(!row) return null;
+
+      const value=Number(row[side]);
+      const unit=Number(row.u)||1;
+
+      return Number.isFinite(value)&&value>0
+        ?value/unit
+        :null;
+    };"""
+    replace(old,indent+"const rate=code=>currencyRate(src,code,side);")
+replace("""    const converted=amount*fromRate/toRate;
+    const unitRate=fromRate/toRate;""","""    const unitRate=fromRate/toRate;
+    const converted=amount*unitRate;
+    if(!Number.isFinite(unitRate)||unitRate<=0||!Number.isFinite(converted)||converted<=0){
+      currencyResult.textContent='Dönüşüm sonucu hesaplanamadı.';
+      currencyStatus.textContent='Veri hatası';
+      return;
+    }""")
+replace("""    if(src?.rows&&fromRate!==null&&toRate!==null&&toRate) {
+      const converted=amount*fromRate/toRate;""","""    const unitRate=(fromRate!==null&&toRate!==null)?fromRate/toRate:NaN;
+    const converted=amount*unitRate;
+    if(src?.rows&&Number.isFinite(unitRate)&&unitRate>0&&Number.isFinite(converted)&&converted>0) {""")
+replace("      'Çeviri doğrudan panel içinde yapılır.',","      'Çeviri doğrudan panel içinde yapılır.',\n      'Dönüşüm sonucu hesaplanamadı.',")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
