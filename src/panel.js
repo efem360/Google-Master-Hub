@@ -3071,7 +3071,7 @@ input.addEventListener('input',()=>{
 });
 
 input.addEventListener('keydown',e=>{
-  if(e.key==='Enter') runSearch();
+  if(e.key==='Enter' && !e.isComposing && e.keyCode!==229) runSearch();
 });
 
 $('#goai-search').onclick=runSearch;
