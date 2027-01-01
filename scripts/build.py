@@ -37,6 +37,21 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
       catch (_) { copy.textContent='×'; }
     });
     const timestamp=src.t||currencyFeed.generated;""")
+# Validate optional hotel dates before constructing a travel search, matching
+# the existing flight date validation and preserving undated search behavior.
+replace("    const params=new URLSearchParams();\n    params.set('q',city);",'''    const checkin=state.hotelCheckin||'';
+    const checkout=state.hotelCheckout||'';
+    if((checkin&&!validDate(checkin))||(checkout&&!validDate(checkout))) {
+      explain('Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.');
+      return;
+    }
+    if(checkin&&checkout&&checkout<=checkin) {
+      explain('Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.');
+      return;
+    }
+    const params=new URLSearchParams();
+    params.set('q',city);''')
+replace("'Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.',","'Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.',\n      'Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.',\n      'Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.',")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s

@@ -2005,6 +2005,16 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
       explain('Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.');
       return;
     }
+    const checkin=state.hotelCheckin||'';
+    const checkout=state.hotelCheckout||'';
+    if((checkin&&!validDate(checkin))||(checkout&&!validDate(checkout))) {
+      explain('Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.');
+      return;
+    }
+    if(checkin&&checkout&&checkout<=checkin) {
+      explain('Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.');
+      return;
+    }
     const params=new URLSearchParams();
     params.set('q',city);
     if(state.hotelCheckin) params.set('checkin',state.hotelCheckin);
@@ -2754,6 +2764,8 @@ function collectPanelStrings() {
       'Bağlantı gizli sekmede açılmak üzere panoya kopyalandı.',
       'Bağlantı kopyalanamadı','Tarayıcı panoya erişim izni vermedi.',
       'Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.',
+      'Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.',
+      'Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.',
       'Otel araması','Çeviri asistanı',
       'Kaynak ve hedef dili seç. Döviz, uçuş ve otel arama araçlarını da bu bölümden kullanabilirsin.',
       'Arama taktikleri',
