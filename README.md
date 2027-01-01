@@ -11,7 +11,7 @@
 **Search · Research · AI shortcuts · Everyday utilities**
 
 [![Firefox 0.1.0 — in review](https://img.shields.io/badge/Firefox-0.1.0%20In%20review-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#installation)
-[![Edge 0.1.0 — in review](./docs/assets/readme/edge-store.svg)](#installation)
+[![Microsoft Edge — available](./docs/assets/readme/edge-store.svg)](https://microsoftedge.microsoft.com/addons/detail/google-master-hub/ddppenlcdmkjojmkmgdhlnoohjgogmnh)
 [![Opera 0.1.0 — in review](https://img.shields.io/badge/Opera-0.1.0%20In%20review-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
 [![Chrome Dev.1 — GitHub development package](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
 [![Zen Browser — compatibility pending](https://img.shields.io/badge/Zen%20Browser-Compatibility%20pending-F76F53?style=for-the-badge&logo=zenbrowser&logoColor=white)](#zen-browser)
@@ -65,7 +65,7 @@ Whether you are a student, researcher, developer or professional, or simply want
 | Browser | Installation and release status |
 |---|---|
 | **Firefox 140+** | Dedicated MV3 package; Firefox 161 native tests passed. Mozilla 0.1.0 submission in review, not published. |
-| **Microsoft Edge** | Chromium package; Edge 0.1.0 submission in review, not published. |
+| **Microsoft Edge** | [Install from the store](https://microsoftedge.microsoft.com/addons/detail/google-master-hub/ddppenlcdmkjojmkmgdhlnoohjgogmnh) · Chromium package; public store availability verified. |
 | **Opera** | Chromium package; Opera submission with 55 locales in review, not published. |
 | **Chrome** | [GitHub Dev.1 prerelease](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · Chromium native installation verified in a controlled fixture; no verified Chrome Web Store listing. |
 | <a id="zen-browser"></a> **Zen Browser** | Firefox-based; Mozilla 0.1.0 submission in review. Zen compatibility pending: installation test passed, but the panel does not open yet. |
@@ -124,7 +124,7 @@ No analytics, tracking beacon, developer-owned data server, or remote executable
 | Controlled native Chromium CI | **20/20** · verified at 5c5ba378; not live Google acceptance |
 | Background security and storage | **12/12** · verified |
 | Adapted UI with controlled bridge | **9/9** · not native extension acceptance |
-| Firefox 161 / separate store publication | Firefox 15/15; Mozilla and Opera review, Edge draft. |
+| Firefox 161 / separate store publication | Firefox 15/15; Mozilla and Opera under review, Edge publicly available. |
 
 [Verification status](./docs/TEST-STATUS.md) · [CI](https://github.com/efem360/Google-Master-Hub/actions) · [Version history](./CHANGELOG.md)
 

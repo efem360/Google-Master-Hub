@@ -1,6 +1,6 @@
 <div align="center"><a href="../README.md"><img src="./assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></a></div>
 
-> **Current store status — 1 January 2027 (Türkiye time):** Mozilla Firefox and Opera initial submissions are in review; Microsoft Edge listing remains a draft. No public store availability is claimed. The dated test evidence below is the original verification snapshot and remains unchanged.
+> **Current store status — 1 January 2027 (Türkiye time):** Mozilla Firefox and Opera initial submissions are in review; [Microsoft Edge listing](https://microsoftedge.microsoft.com/addons/detail/google-master-hub/ddppenlcdmkjojmkmgdhlnoohjgogmnh) is publicly available; the store displays version 0.1.0 and 51 languages. Public listing is separate from full native field acceptance. The dated test evidence below is the original verification snapshot and remains unchanged.
 
 
 # Dev.1 verification status · 31 December 2026

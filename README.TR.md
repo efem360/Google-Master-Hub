@@ -11,7 +11,7 @@
 **Arama · Araştırma · Yapay zekâ kısayolları · Günlük araçlar**
 
 [![Firefox 0.1.0 — incelemede](https://img.shields.io/badge/Firefox-0.1.0%20%C4%B0ncelemede-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#installation)
-[![Edge 0.1.0 — incelemede](./docs/assets/readme/edge-store.svg)](#installation)
+[![Microsoft Edge — mağazada](./docs/assets/readme/edge-store.svg)](https://microsoftedge.microsoft.com/addons/detail/google-master-hub/ddppenlcdmkjojmkmgdhlnoohjgogmnh)
 [![Opera 0.1.0 — incelemede](https://img.shields.io/badge/Opera-0.1.0%20%C4%B0ncelemede-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
 [![Chrome Dev.1 — GitHub geliştirici paketi](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
 [![Zen Browser — uyumluluk geliştirmede](https://img.shields.io/badge/Zen%20Browser-Uyumluluk%20geli%C5%9Ftirmede-F76F53?style=for-the-badge&logo=zenbrowser&logoColor=white)](#zen-browser)
@@ -65,7 +65,7 @@ Harici çeviri ve ağ bilgisi sorguları gibi isteğe bağlı işlemler yalnızc
 | Tarayıcı | Kurulum ve yayın durumu |
 |---|---|
 | **Firefox 140+** | Ayrı MV3 paketi; yerel Firefox 161 testleri geçti. Mozilla mağaza başvurusu incelemede (0.1.0); yayınlanmadı. |
-| **Microsoft Edge** | Chromium paketi; Edge 0.1.0 başvurusu incelemede, henüz yayınlanmadı. |
+| **Microsoft Edge** | [Mağazadan yükle](https://microsoftedge.microsoft.com/addons/detail/google-master-hub/ddppenlcdmkjojmkmgdhlnoohjgogmnh) · Chromium paketi; mağaza yayını doğrulandı. |
 | **Opera** | Chromium paketi; Opera 55 dilli paket başvurusu incelemede; yayınlanmadı. |
 | **Chrome** | [GitHub Dev.1 ön sürümü](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · kontrollü yerel Chromium kurulumu doğrulandı; Chrome mağaza yayını doğrulanmadı. |
 | <a id="zen-browser"></a> **Zen Browser** | Firefox tabanlı; Mozilla 0.1.0 başvurusu incelemede. Zen uyumluluğu geliştirmede: kurulum testi başarılı, panel açılışı henüz çalışmıyor. |
@@ -124,7 +124,7 @@ Analitik, takip sinyali, geliştirici veri sunucusu veya uzaktan yürütülen ko
 | Kontrollü yerel Chromium CI | **20/20** · 5c5ba378 doğrulandı; canlı Google kabulü değildir |
 | Arka plan güvenlik ve depolama | **12/12** · doğrulandı |
 | Kontrollü köprü ile uyarlanmış arayüz | **9/9** · yerel eklenti kabulü değildir |
-| Firefox 161 / ayrı mağaza yayınları | Firefox 15/15; Mozilla ve Opera incelemede, Edge taslak. |
+| Firefox 161 / ayrı mağaza yayınları | Firefox 15/15; Mozilla ve Opera incelemede, Edge mağazada yayında. |
 
 [Doğrulama durumu](./docs/TEST-STATUS.md) · [CI](https://github.com/efem360/Google-Master-Hub/actions) · [Sürüm geçmişi](./CHANGELOG.tr.md)
 
