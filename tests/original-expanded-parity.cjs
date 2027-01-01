@@ -80,6 +80,7 @@ async function capture(page,tab,index,label,size){
       assert.deepEqual(b.style,a.style,'drawer frame style');
       assert.ok(Math.abs(a.width-b.width)<=1,'drawer width');
       assert.ok(a.fit&&b.fit,'panel within viewport');
+      assert.ok(b.scroll.scrollWidth<=b.scroll.clientWidth+1,'no horizontal overflow in native scroll area');
       console.log('EXPANDED PASS',size.width,tab,i+1);
      }
     }
