@@ -39,6 +39,8 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Keep a selected currency pair when a provider lacks one quotation.
+replace('  const fillCurrencySelects=()=>{\n    const codes=currencyOptions();', "  const fillCurrencySelects=()=>{\n    // Preserve an explicitly selected currency even when the current provider\n    // temporarily has no quote. The result renderer will show the missing rate.\n    const codes=[...new Set([...currencyOptions(),state.from,state.to]\n      .filter(code=>typeof code==='string'&&code.trim()))];")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

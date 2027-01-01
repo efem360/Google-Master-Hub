@@ -1581,7 +1581,10 @@ function renderTranslate() {
   };
 
   const fillCurrencySelects=()=>{
-    const codes=currencyOptions();
+    // Preserve an explicitly selected currency even when the current provider
+    // temporarily has no quote. The result renderer will show the missing rate.
+    const codes=[...new Set([...currencyOptions(),state.from,state.to]
+      .filter(code=>typeof code==='string'&&code.trim()))];
 
     const makeOptions=select=>{
       const wanted=select===currencyFrom?state.from:state.to;
