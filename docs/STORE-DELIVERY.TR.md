@@ -1,9 +1,9 @@
 # Google Master Hub — sonraki sürümlerin otomatik mağaza dağıtımı
 
-**Taslak altyapı.** Mevcut ilk mağaza kayıtları, onay bekleyen taslaklar ve hesap anahtarları değişmez. Dev.1, kararlı üretim yayını değildir.
+**Korumalı dağıtım altyapısı.** İlk Microsoft Edge mağaza yayını doğrulandı; Firefox ve Opera incelemeleri sürüyor. Mevcut paketler ve hesap anahtarları değiştirilmez. Geliştirme paketi, otomatik olarak kararlı üretim yayını sayılmaz.
 
 - **Mozilla Firefox:** resmî AMO v5; mevcut onaylı ve herkese açık eklenti GUID/sürüm/lisans doğrulaması, yazar yetkisi için salt okunur JWT GET, listed paket yükleme, doğrulama sorguları, mevcut eklentiye yeni sürüm + kaynak ZIP gönderimi. Mağaza onayı ayrıca doğrulanır.
-- **Microsoft Edge:** resmî v1.1; yalnız mevcut yayımlanmış Google Master Hub ürününün GUID `d609af73-824d-4089-a5d3-d1b5741ab1ff` altında güncelleme. Paket yükleme, işlem durumu, sertifikasyona gönderme ve durum takibi. İlk taslak ürün henüz yayımlanmış sayılmaz.
+- **Microsoft Edge:** resmî v1.1; yalnız mevcut yayımlanmış Google Master Hub ürününün GUID `d609af73-824d-4089-a5d3-d1b5741ab1ff` altında güncelleme. Paket yükleme, işlem durumu, sertifikasyona gönderme ve durum takibi. [Resmî Microsoft Edge Add-ons mağaza sayfası](https://microsoftedge.microsoft.com/addons/detail/google-master-hub/ddppenlcdmkjojmkmgdhlnoohjgogmnh) yayında; bu durum gelecekteki API işlemleri için ayrı erişim doğrulamasının yerini tutmaz.
 - **Opera:** resmî yayınlama API'si doğrulanamadı. Tam doğrulanmış ZIP + checksum teslimi, yalnız GMH #311832 (extension ID lhikdjmlkamhkfjibbhjgaohfhcaihac) resmî geliştirici panelinde kullanıcı onaylı yükleme. Oturum çerezi, gizli endpoint, tarayıcı tokenı alınmaz.
 - **Chrome:** geliştirici ZIP paketi. Resmî Chrome Web Store v2 API için mevcut ücretli kayıtlı geliştirici hesabı, ilk manuel onaylı ürün ve ayrı OAuth gerekli. Yeni hesap, giriş veya ödeme yapılmaz.
 
