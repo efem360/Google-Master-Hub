@@ -55,12 +55,13 @@ async function capture(page,tab,label,size){
      report.comparisons.push({viewport:size,tab,original:a,native:b});
      assert.deepEqual(b.tabs,a.tabs,`tab labels/order at ${size.width}`);
      assert.deepEqual(b.drawers,a.drawers,`drawer labels/order in ${tab} at ${size.width}`);
-     assert.deepEqual(b.controls.filter(x=>a.controls.includes(x)),a.controls.filter(x=>b.controls.includes(x)),`shared control order in ${tab}`);
+     assert.deepEqual(b.controls.filter(x=>a.controls.includes(x)),a.controls,`original controls present in original order in ${tab}`);
      assert.deepEqual(b.panel,a.panel,`outer panel geometry and colors in ${tab} at ${size.width}`);
      assert.ok(a.fit&&b.fit,`panel within viewport in ${tab} at ${size.width}`);
      console.log('PARITY PASS',size.width,tab);
     }
    }finally{await original.close();}
   }
+  assert.deepEqual(report.blocked,[],'no unexpected page requests during original/native rendering');
  }finally{fs.writeFileSync(path.join(artifact,'parity-result.json'),JSON.stringify(report,null,2));if(native)await native.close();await originalBrowser.close();fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1});
