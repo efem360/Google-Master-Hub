@@ -672,7 +672,7 @@ function googleUrl(q,extra={}) {
   }
 
   if(state.filters.includes('pws=0')) p.set('pws','0');
-  if(state.mode) p.set('udm',state.mode);
+  if(state.mode && !Object.hasOwn(extra,'tbm')) p.set('udm',state.mode);
 
   const tbs = state.filters
     .filter(x=>x.startsWith('tbs='))
