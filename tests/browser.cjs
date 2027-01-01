@@ -55,11 +55,26 @@ try {
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
+ // The original global clear button must require consent, persist deletion, and keep other tab state.
+ await page.locator('#goai-history-drawer > summary').click();
+ const historySummary=page.locator('#goai-history-drawer > summary');
+ check('controlled translation appears in history',/\([1-9]\d*\)/.test(await historySummary.textContent()));
+ page.once('dialog',d=>d.dismiss());
+ await page.locator('#goai-clear-history').click();
+ check('declining global clear retains records',/\([1-9]\d*\)/.test(await historySummary.textContent()));
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-clear-history').click();
+ check('confirmed global clear removes all displayed history',(await historySummary.textContent()).includes('(0)'));
+ await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'&&Array.isArray(x.history)&&x.history.length===0))return;await new Promise(r=>setTimeout(r,50))}throw Error('cleared history not persisted');});
+
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
  // Wait for queued state bridge commits, then same tab reload restores state.
  await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'))return;await new Promise(r=>setTimeout(r,50))}throw Error('state not persisted')});
  await page.reload();await launch.waitFor();await launch.click();
  check('native storage.session restores query on reload',await page.locator('#goai-query').inputValue()==='controlled local test');
+ await page.locator('[data-tab="tools"]').click();
+ check('cleared history stays empty after reload',(await page.locator('#goai-history-drawer > summary').textContent()).includes('(0)'));
+
  await page.keyboard.press('Escape');
  check('Escape closes panel',!(await page.locator('#goai-panel').isVisible()));
  await page.keyboard.press('Control+Shift+o');
