@@ -1581,6 +1581,7 @@ function renderTranslate() {
   };
 
   const fillCurrencySelects=()=>{
+    if(currencyFeed && state.currencySource!=='google' && !currencySource()?.rows) return;
     const codes=currencyOptions();
 
     const makeOptions=select=>{
@@ -1631,6 +1632,7 @@ function renderTranslate() {
 
     if(!src||!src.rows){
       currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';
+      currencyStatus.textContent='Kur kaynağı mevcut değil';
       return;
     }
 
@@ -1731,8 +1733,6 @@ currencyResult.innerHTML=
           currencyLastLoaded=Date.now();
           currencyLoading=false;
 
-          if(!data.sources[state.currencySource]&&state.currencySource!=='google')
-            state.currencySource='serbest';
 
           fillCurrencySelects();
           save();
@@ -2764,6 +2764,7 @@ function collectPanelStrings() {
       'Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.',
       'Çeviri burada görüntülenecek.','Çeviri sonucu','Sonucu kopyala',
       'Çeviri doğrudan panel içinde yapılır.',
+      'Seçilen kaynak için veri bulunamadı.','Kur kaynağı mevcut değil',
       'Uygula','Dil paketi indirilemedi',
       'Çeviri servisi yanıt vermedi veya paket kaydedilemedi. Tekrar deneyebilirsin.',
       'Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.',
