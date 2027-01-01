@@ -14,7 +14,7 @@
 [![Edge 0.1.0 — in review](./docs/assets/readme/edge-store.svg)](#installation)
 [![Opera 0.1.0 — in review](https://img.shields.io/badge/Opera-0.1.0%20In%20review-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
 [![Chrome Dev.1 — GitHub development package](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
-[![Zen Browser — review pending](https://img.shields.io/badge/Zen%20Browser-AMO%20review-F76F53?style=for-the-badge&logo=zenbrowser&logoColor=white)](#zen-browser)
+[![Zen Browser — compatibility pending](https://img.shields.io/badge/Zen%20Browser-Compatibility%20pending-F76F53?style=for-the-badge&logo=zenbrowser&logoColor=white)](#zen-browser)
 [![Brave Browser — GitHub developer ZIP](https://img.shields.io/badge/Brave%20Browser-GitHub%20ZIP-FB542B?style=for-the-badge&logo=brave&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0--only-7C3AED?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
 
@@ -68,8 +68,8 @@ Whether you are a student, researcher, developer or professional, or simply want
 | **Microsoft Edge** | Chromium package; Edge 0.1.0 submission in review, not published. |
 | **Opera** | Chromium package; Opera submission with 55 locales in review, not published. |
 | **Chrome** | [GitHub Dev.1 prerelease](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · Chromium native installation verified in a controlled fixture; no verified Chrome Web Store listing. |
-| <a id="zen-browser"></a> **Zen Browser** | Firefox-based; Mozilla 0.1.0 submission in review. Signed store installation will be available after approval; separate Zen validation pending. |
-| <a id="brave-browser"></a> **Brave Browser (desktop)** | [GitHub Chromium development ZIP](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · unpacked developer-mode installation; no Brave store listing or separate Brave validation. |
+| <a id="zen-browser"></a> **Zen Browser** | Firefox-based; Mozilla 0.1.0 submission in review. Zen compatibility pending: installation test passed, but the panel does not open yet. |
+| <a id="brave-browser"></a> **Brave Browser (desktop)** | [GitHub Chromium development ZIP](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · unpacked developer-mode installation; no Brave store listing; the development candidate passed controlled native Brave testing. |
 
 Dev.1 is a public GitHub development prerelease, not a production or published store release. Download the [verified Chrome ZIP, unsigned Firefox XPI and source package](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1), or build from source. Only published store listings will be linked here.
 
@@ -81,7 +81,7 @@ Dev.1 is a public GitHub development prerelease, not a production or published s
 
 Chromium: extract ZIP, open the browser’s extensions page, enable Developer mode and load the folder containing manifest.json. Firefox: about:debugging → This Firefox → Load Temporary Add-on → dist/firefox/manifest.json. Disable the old userscript on the same page. Do not treat temporary/unsigned installation as a public release.
 
-**Zen Browser and Brave Browser:** [Zen's official extension guide](https://docs.zen-browser.app/user-manual/extensions) uses Mozilla Add-ons for Firefox extensions. Signed store installation in Zen will be possible after Mozilla approval; the current unsigned Firefox package is not a stable installation. [Brave's official extension guide](https://support.brave.app/hc/en-us/articles/360017909112-How-can-I-add-extensions-to-Brave) covers the Chrome Web Store; this project has no verified store listing there, so on desktop extract the GitHub ZIP above, then open `brave://extensions` → Developer mode → Load unpacked and select the folder containing manifest.json. This is not a separately Brave-tested stable store release.
+**Zen Browser and Brave Browser:** [Zen's official extension guide](https://docs.zen-browser.app/user-manual/extensions) uses Mozilla Add-ons for Firefox extensions. Mozilla store review is pending. Controlled native Zen testing installed the extension but could not open the panel; Zen compatibility is pending. [Brave's official extension guide](https://support.brave.app/hc/en-us/articles/360017909112-How-can-I-add-extensions-to-Brave) covers the Chrome Web Store; this project has no verified store listing there, so on desktop extract the GitHub ZIP above, then open `brave://extensions` → Developer mode → Load unpacked and select the folder containing manifest.json. The development candidate passed controlled native Brave testing. This does not separately verify the linked build or a stable store release.
 
 
 [Build from source](./docs/DEVELOPMENT.md)

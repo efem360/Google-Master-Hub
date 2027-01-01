@@ -14,7 +14,7 @@
 [![Edge 0.1.0 — incelemede](./docs/assets/readme/edge-store.svg)](#installation)
 [![Opera 0.1.0 — incelemede](https://img.shields.io/badge/Opera-0.1.0%20%C4%B0ncelemede-FF1B2D?style=for-the-badge&logo=opera&logoColor=white)](#installation)
 [![Chrome Dev.1 — GitHub geliştirici paketi](https://img.shields.io/badge/Chrome-Dev.1%20GitHub-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
-[![Zen Browser — incelemede](https://img.shields.io/badge/Zen%20Browser-AMO%20%C4%B0nceleme-F76F53?style=for-the-badge&logo=zenbrowser&logoColor=white)](#zen-browser)
+[![Zen Browser — uyumluluk geliştirmede](https://img.shields.io/badge/Zen%20Browser-Uyumluluk%20geli%C5%9Ftirmede-F76F53?style=for-the-badge&logo=zenbrowser&logoColor=white)](#zen-browser)
 [![Brave Browser — GitHub geliştirici ZIP](https://img.shields.io/badge/Brave%20Browser-GitHub%20ZIP-FB542B?style=for-the-badge&logo=brave&logoColor=white)](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1)
 [![GPL-3.0](https://img.shields.io/badge/License-GPL--3.0--only-7C3AED?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
 
@@ -68,8 +68,8 @@ Harici çeviri ve ağ bilgisi sorguları gibi isteğe bağlı işlemler yalnızc
 | **Microsoft Edge** | Chromium paketi; Edge 0.1.0 başvurusu incelemede, henüz yayınlanmadı. |
 | **Opera** | Chromium paketi; Opera 55 dilli paket başvurusu incelemede; yayınlanmadı. |
 | **Chrome** | [GitHub Dev.1 ön sürümü](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · kontrollü yerel Chromium kurulumu doğrulandı; Chrome mağaza yayını doğrulanmadı. |
-| <a id="zen-browser"></a> **Zen Browser** | Firefox tabanlı; Mozilla 0.1.0 başvurusu incelemede. İmzalı mağaza kurulumu onay sonrasında sunulacak; ayrı Zen doğrulaması bekliyor. |
-| <a id="brave-browser"></a> **Brave Browser (masaüstü)** | [GitHub Chromium geliştirme paketi ZIP](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · geliştirici modunda paketlenmemiş kurulum; Brave mağaza yayını ve ayrı Brave doğrulaması yok. |
+| <a id="zen-browser"></a> **Zen Browser** | Firefox tabanlı; Mozilla 0.1.0 başvurusu incelemede. Zen uyumluluğu geliştirmede: kurulum testi başarılı, panel açılışı henüz çalışmıyor. |
+| <a id="brave-browser"></a> **Brave Browser (masaüstü)** | [GitHub Chromium geliştirme paketi ZIP](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) · geliştirici modunda paketlenmemiş kurulum; Brave mağaza yayını yok; geliştirme adayı kontrollü yerel Brave testini geçti. |
 
 Dev.1 geliştirme ön sürümü GitHub'da yayımlandı; kararlı veya yayımlanmış mağaza sürümü değildir. [Doğrulanmış Chrome ZIP, imzasız Firefox XPI ve kaynak paketi](https://github.com/efem360/Google-Master-Hub/releases/tag/v0.1.0-dev.1) üzerinden indirin veya kaynaktan oluşturun. Yalnız yayımlanmış mağaza bağlantıları burada gösterilir.
 
@@ -81,7 +81,7 @@ Dev.1 geliştirme ön sürümü GitHub'da yayımlandı; kararlı veya yayımlanm
 
 Chromium: ZIP'i çıkarın, tarayıcı eklentileri sayfasını açın, geliştirici modunu açıp manifest.json içeren klasörü yükleyin. Firefox: about:debugging → Bu Firefox → Geçici eklenti yükle → dist/firefox/manifest.json. Aynı sayfada eski userscript'i devre dışı bırakın. Geçici/imzasız kurulumu mağaza yayını olarak değerlendirmeyin.
 
-**Zen Browser ve Brave Browser:** [Zen'in resmî eklenti kılavuzu](https://docs.zen-browser.app/user-manual/extensions) Firefox eklentileri için Mozilla Add-ons'u kullanır. Mozilla onayı geldikten sonra Zen'de imzalı mağaza kurulumu yapılabilir; mevcut imzasız Firefox paketi kararlı kurulum değildir. [Brave'in resmî eklenti kılavuzu](https://support.brave.app/hc/en-us/articles/360017909112-How-can-I-add-extensions-to-Brave) Chrome Web Store'u açıklar; bu proje mağazada doğrulanmadığından, masaüstünde yukarıdaki GitHub ZIP'ini çıkarıp `brave://extensions` → Geliştirici modu → Paketlenmemiş öğe yükle ile manifestin bulunduğu klasörü seçin. Bu, ayrı Brave testi yapılmış bir kararlı mağaza sürümü değildir.
+**Zen Browser ve Brave Browser:** [Zen'in resmî eklenti kılavuzu](https://docs.zen-browser.app/user-manual/extensions) Firefox eklentileri için Mozilla Add-ons'u kullanır. Mozilla mağaza incelemesi sürüyor. Zen'de kontrollü yerel tarayıcı testinde kurulum başarılı, panel açılışı başarısız oldu; Zen uyumluluğu geliştirmededir. [Brave'in resmî eklenti kılavuzu](https://support.brave.app/hc/en-us/articles/360017909112-How-can-I-add-extensions-to-Brave) Chrome Web Store'u açıklar; bu proje mağazada doğrulanmadığından, masaüstünde yukarıdaki GitHub ZIP'ini çıkarıp `brave://extensions` → Geliştirici modu → Paketlenmemiş öğe yükle ile manifestin bulunduğu klasörü seçin. Geliştirme adayı kontrollü yerel Brave testini geçti. Bu, bağlantıdaki sürümün veya kararlı mağaza yayınının ayrı doğrulaması değildir.
 
 
 [Kaynaktan oluşturma](./docs/DEVELOPMENT.tr.md)
