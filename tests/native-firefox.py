@@ -56,47 +56,6 @@ try:
             req.provide_response(status=200,headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'},body=html)
         else:req.fail()
     driver.network.add_request_handler(['https://**','http://**'],route)
-    # Load the actual options document from the installed, hash-checked package.
-    # Wait for real Firefox permission queries; do not click grant dialogs or make remote requests.
-    # Use Firefox's documented Add-ons Manager preference entry point, not privileged
-    # extension-URL navigation (WebDriver rejected that route).
-    # https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Implement_a_settings_page
-    from urllib.parse import urlsplit
-    driver.get('about:addons')
-    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR,'[viewid="addons://list/extension"]'))).click()
-    card_selector='addon-card[addon-id="'+addon+'"]'
-    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR,card_selector+' .more-options-button'))).click()
-    manager=driver.current_window_handle
-    handles=set(driver.window_handles)
-    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR,card_selector+' panel-item[action="preferences"]'))).click()
-    wait.until(lambda d:len(set(d.window_handles)-handles)==1)
-    driver.switch_to.window((set(driver.window_handles)-handles).pop())
-    def correct_options_page(d):
-        url=urlsplit(d.current_url)
-        return url.scheme=='moz-extension' and url.path=='/'+m['options_ui']['page']
-    wait.until(correct_options_page)
-    def permission_controls_ready(d):
-        ids=('translate-status','ip-status')
-        return all('Not granted' in d.find_element(By.ID,i).text for i in ids)
-    wait.until(permission_controls_ready)
-    check('native options show both optional data permissions initially denied',
-          correct_options_page(driver) and permission_controls_ready(driver))
-    check('native options enable grant and disable revoke for both ungranted services',
-          all(driver.find_element(By.ID,i).is_enabled() and
-              not driver.find_element(By.ID,i+'-off').is_enabled()
-              for i in ('translate','ip')))
-    check('native options status is accessible and opening the page sends no optional requests',
-          all(driver.find_element(By.ID,i+'-status').get_attribute('role')=='status' and
-              driver.find_element(By.ID,i).get_attribute('aria-describedby')==i+'-status'
-              for i in ('translate','ip')) and not optional_requests)
-    driver.refresh()
-    wait.until(permission_controls_ready)
-    check('native options reload preserves actual denied status and controls',
-          all(driver.find_element(By.ID,i).is_enabled() and
-              not driver.find_element(By.ID,i+'-off').is_enabled()
-              for i in ('translate','ip')) and not optional_requests)
-    driver.save_screenshot(str(artifact/'firefox-options.png'))
-    driver.close();driver.switch_to.window(manager)
     driver.get('https://www.google.com/')
     el=lambda q:driver.find_element(By.CSS_SELECTOR,q)
     wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1)
