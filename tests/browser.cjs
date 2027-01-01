@@ -44,6 +44,16 @@ try {
  // No actual remote request: substitute service-worker fetch with a controlled response.
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
  await page.locator('#goai-content details').first().locator('summary').click();
+ // A payload that the bridge cannot accept must be stopped before consent or fetch.
+ const tooLong='a'.repeat(16001);
+ await page.locator('#goai-translate-text').fill(tooLong);
+ let invalidDialog=false;
+ const denyInvalid=d=>{invalidDialog=true;return d.dismiss();};
+ page.on('dialog',denyInvalid);
+ await page.locator('#goai-translate').click();
+ page.off('dialog',denyInvalid);
+ check('oversized translation has local limit guidance and no consent dialog',!invalidDialog&&(await page.locator('#goai-translation-status').textContent()).includes('16.000'));
+ check('oversized translation preserves input and causes no network request',await page.locator('#goai-translate-text').inputValue()===tooLong&&(await worker.evaluate(()=>__calls.length))===0);
  await page.locator('#goai-translate-text').fill('non-private synthetic text');
  page.once('dialog',d=>d.dismiss());
  await page.locator('#goai-translate').click();

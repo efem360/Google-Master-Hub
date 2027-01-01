@@ -1480,6 +1480,13 @@ function renderTranslate() {
       $('#goai-translate-text').focus();
       return;
     }
+    if(text.length>16000) {
+      const message='Çeviri isteği en fazla 16.000 karakter olabilir. Metni kısaltıp tekrar deneyin.';
+      translationStatus.textContent=message;
+      explain('Metin çok uzun',message);
+      $('#goai-translate-text').focus();
+      return;
+    }
     if(!confirm('Çevirmek istediğiniz metin Google Translate hizmetine gönderilir. Özel veya gizli veri göndermeyin. Devam edilsin mi?')) return;
     const myRun=++textTranslationRun;
     translationStatus.textContent='Çevriliyor...';
@@ -2762,6 +2769,7 @@ function collectPanelStrings() {
       'Google arama merkezi',
       'Operatörleri, akıllı arama biçimlerini ve filtreleri kullanarak aramanı özelleştir.',
       'Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.',
+      'Metin çok uzun','Çeviri isteği en fazla 16.000 karakter olabilir. Metni kısaltıp tekrar deneyin.',
       'Çeviri burada görüntülenecek.','Çeviri sonucu','Sonucu kopyala',
       'Çeviri doğrudan panel içinde yapılır.',
       'Uygula','Dil paketi indirilemedi',
