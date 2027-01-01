@@ -26,6 +26,12 @@ try {
  check('panel hidden initially',!(await page.locator('#goai-panel').isVisible()));
  await launch.click(); await page.locator('#goai-panel').waitFor({state:'visible'});
  check('existing visual panel opens',await page.locator('#goai-panel').isVisible());
+ check('launcher announces expanded state and query receives focus',await launch.getAttribute('aria-expanded')==='true'&&await page.evaluate(()=>document.activeElement.id==='goai-query'));
+ check('panel controls have descriptive accessible names',await page.locator('#goai-min').getAttribute('aria-label')==='Paneli küçült'&&await page.locator('#goai-close').getAttribute('aria-label')==='Paneli kapat');
+ await page.locator('#goai-min').click();
+ check('minimize returns focus and announces collapsed state',await launch.getAttribute('aria-expanded')==='false'&&await page.evaluate(()=>document.activeElement.id==='goai-launch'));
+ await launch.press('Enter');
+ check('keyboard can reopen panel immediately after minimizing',await page.locator('#goai-panel').isVisible()&&await page.evaluate(()=>document.activeElement.id==='goai-query'));
  const color=await page.locator('#goai-panel').evaluate(x=>getComputedStyle(x).backgroundColor);
  check('original background style applied',color==='rgb(16, 22, 38)');
  for(const tab of ['search','tactics','translate','tools']){
@@ -62,6 +68,7 @@ try {
  check('native storage.session restores query on reload',await page.locator('#goai-query').inputValue()==='controlled local test');
  await page.keyboard.press('Escape');
  check('Escape closes panel',!(await page.locator('#goai-panel').isVisible()));
+ check('Escape restores focus to visible launcher',await page.evaluate(()=>document.activeElement.id==='goai-launch')&&await launch.getAttribute('aria-expanded')==='false');
  await page.keyboard.press('Control+Shift+o');
  check('keyboard opens panel',await page.locator('#goai-panel').isVisible());
  check('no page script errors',errs.length===0);

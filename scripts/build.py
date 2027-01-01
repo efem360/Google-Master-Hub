@@ -39,6 +39,37 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Name controls and restore launcher focus when leaving the non-modal panel.
+replace('<button id="goai-launch">✦ efem360</button>','<button id="goai-launch" type="button" aria-label="efem360 Assistant" aria-controls="goai-panel" aria-expanded="false">✦ efem360</button>')
+replace('<section id="goai-panel">','<section id="goai-panel" aria-label="efem360 Assistant">')
+replace('<button class="goai-icon" id="goai-min">−</button>','<button class="goai-icon" id="goai-min" type="button" aria-label="Paneli küçült" title="Paneli küçült">−</button>')
+replace('<button class="goai-icon" id="goai-close">×</button>','<button class="goai-icon" id="goai-close" type="button" aria-label="Paneli kapat" title="Paneli kapat">×</button>')
+replace("""$('#goai-launch').onclick=()=>{
+  panel.classList.add('open');
+  $('#goai-launch').classList.add('goai-hidden');
+  input.focus();
+};
+
+function closePanel() {
+  panel.classList.remove('open');
+  $('#goai-launch').classList.remove('goai-hidden');
+}""","""$('#goai-launch').onclick=()=>{
+  const launcher=$('#goai-launch');
+  panel.classList.add('open');
+  launcher.setAttribute('aria-expanded','true');
+  launcher.classList.add('goai-hidden');
+  input.focus();
+};
+
+function closePanel(event) {
+  const launcher=$('#goai-launch');
+  const wasInside=panel.contains(document.activeElement)||
+    !!(event?.target&&panel.contains(event.target));
+  panel.classList.remove('open');
+  launcher.classList.remove('goai-hidden');
+  launcher.setAttribute('aria-expanded','false');
+  if(wasInside) launcher.focus({preventScroll:true});
+}""")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

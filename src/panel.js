@@ -442,13 +442,13 @@ document.documentElement.appendChild(root);
 
 
 root.innerHTML = `
-<button id="goai-launch">✦ efem360</button>
-<section id="goai-panel">
+<button id="goai-launch" type="button" aria-label="efem360 Assistant" aria-controls="goai-panel" aria-expanded="false">✦ efem360</button>
+<section id="goai-panel" aria-label="efem360 Assistant">
   <header id="goai-head">
     <div class="goai-brand"><strong>✦ efem360 ASSISTANT</strong><small id="goai-dynamic-slogan">Her pikselinde alın teri var.</small></div>
     <select class="goai-input" id="goai-ui-language" aria-label="Panel dili" title="Panel dili">${languages.filter(l=>l[0]!=='auto').map(l=>`<option value="${l[0]}" ${state.uiLanguage===l[0]?'selected':''}>${esc(l[1])}</option>`).join('')}</select>
     <button type="button" class="goai-btn search" id="goai-ui-apply" title="Seçilen panel dilini indir ve uygula">Uygula</button>
-    <div class="goai-head-actions"><button class="goai-icon" id="goai-min">−</button> <button class="goai-icon" id="goai-close">×</button></div>
+    <div class="goai-head-actions"><button class="goai-icon" id="goai-min" type="button" aria-label="Paneli küçült" title="Paneli küçült">−</button> <button class="goai-icon" id="goai-close" type="button" aria-label="Paneli kapat" title="Paneli kapat">×</button></div>
   </header>
 
   <div id="goai-explain">
@@ -3118,14 +3118,21 @@ $$('[data-tab]').forEach(b=>b.onclick=()=>{
 });
 
 $('#goai-launch').onclick=()=>{
+  const launcher=$('#goai-launch');
   panel.classList.add('open');
-  $('#goai-launch').classList.add('goai-hidden');
+  launcher.setAttribute('aria-expanded','true');
+  launcher.classList.add('goai-hidden');
   input.focus();
 };
 
-function closePanel() {
+function closePanel(event) {
+  const launcher=$('#goai-launch');
+  const wasInside=panel.contains(document.activeElement)||
+    !!(event?.target&&panel.contains(event.target));
   panel.classList.remove('open');
-  $('#goai-launch').classList.remove('goai-hidden');
+  launcher.classList.remove('goai-hidden');
+  launcher.setAttribute('aria-expanded','false');
+  if(wasInside) launcher.focus({preventScroll:true});
 }
 
 $('#goai-close').onclick=closePanel;
