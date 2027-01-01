@@ -65,6 +65,19 @@ try {
  await page.keyboard.press('Control+Shift+o');
  check('keyboard opens panel',await page.locator('#goai-panel').isVisible());
  check('no page script errors',errs.length===0);
+ // Restore an already downloaded synthetic Urdu pack without any remote translation.
+ await worker.evaluate(async()=>{await chrome.storage.local.set({'gmh.preferences':{goai_ui_language:'ur',goai_ui_pack_ur:JSON.stringify({'Hoş geldin!':'CONTROLLED RTL'})}});});
+ const rtlPage=await context.newPage();
+ await rtlPage.goto('https://www.google.com/');
+ await rtlPage.locator('#goai-launch').waitFor({timeout:15000});
+ await rtlPage.locator('#goai-launch').click();
+ check('restored Urdu interface uses RTL',await rtlPage.locator('#goai-panel').getAttribute('dir')==='rtl'&&await rtlPage.locator('#goai-ui-language').inputValue()==='ur');
+ await rtlPage.locator('#goai-ui-language').selectOption('tr');
+ await rtlPage.locator('#goai-ui-apply').click();
+ await rtlPage.waitForFunction(()=>document.getElementById('goai-panel').dir==='ltr');
+ check('switch back to Turkish restores LTR',await rtlPage.locator('#goai-panel').getAttribute('dir')==='ltr');
+ await worker.evaluate(async()=>{for(let i=0;i<20;i++){const v=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences'];if(v?.goai_ui_language==='tr')return;await new Promise(r=>setTimeout(r,50));}throw Error('Turkish preference not persisted');});
+ await rtlPage.close();
  const mobile=await context.newPage();await mobile.setViewportSize({width:350,height:720});await mobile.goto('https://www.google.com.tr/');await mobile.locator('#goai-launch').click();
  const box=await mobile.locator('#goai-panel').boundingBox();
  check('mobile panel fits width',box.x>=0&&box.x+box.width<=350);

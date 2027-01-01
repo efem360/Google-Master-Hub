@@ -2902,6 +2902,10 @@ async function translateUiCatalog(strings,lang,generation) {
   return dictionary;
 }
 
+function uiTextDirection(language) {
+  return ['ar','he','dv','ckb','ps','fa','sd','ur','ug','yi'].includes(language)?'rtl':'ltr';
+}
+
 async function applySelectedUiLanguage() {
   if(uiApplyInProgress) return;
 
@@ -2955,7 +2959,7 @@ async function applySelectedUiLanguage() {
     persistentSet('goai_ui_language',nextLanguage);
     save();
 
-    panel.dir=(nextLanguage==='ar'||nextLanguage==='he')?'rtl':'ltr';
+    panel.dir=uiTextDirection(nextLanguage);
     panel.classList.remove('goai-translating');
 
     render();
@@ -2964,7 +2968,7 @@ async function applySelectedUiLanguage() {
     state.uiLanguage=previousLanguage;
     activeUiDictionary=loadUiPackage(previousLanguage);
 
-    panel.dir=(previousLanguage==='ar'||previousLanguage==='he')?'rtl':'ltr';
+    panel.dir=uiTextDirection(previousLanguage);
     panel.classList.remove('goai-translating');
 
     render();
@@ -3138,7 +3142,7 @@ $('#goai-ui-language').onchange=()=>{
 
 activeUiDictionary=loadUiPackage(state.uiLanguage);
 $('#goai-ui-language').value=state.uiLanguage;
-panel.dir = (state.uiLanguage==='ar' || state.uiLanguage==='he') ? 'rtl' : 'ltr';
+panel.dir = uiTextDirection(state.uiLanguage);
 
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && panel.classList.contains('open')) closePanel();
