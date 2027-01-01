@@ -53,6 +53,13 @@ try {
  await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='CONTROLLED TRANSLATION');
  check('consented native background translation works',await worker.evaluate(()=>__calls.length)===1);
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
+ // Two explicit synthetic translations establish two history items on one day.
+ await page.locator('#goai-translate-text').fill('second controlled text');
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-translate').click();
+ await worker.evaluate(async()=>{for(let i=0;i<60;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.history?.length>=2))return;await new Promise(r=>setTimeout(r,50))}throw Error('two fixture history records not persisted')});
+ await worker.evaluate(async()=>{const p=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences']||{};await chrome.storage.local.set({'gmh.preferences':{...p,goai_ui_language:'en',goai_ui_pack_en:JSON.stringify({'E-posta gönder, al ve yönet.':'CONTROLLED EMAIL HELP'})}});});
+
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
@@ -60,6 +67,18 @@ try {
  await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'))return;await new Promise(r=>setTimeout(r,50))}throw Error('state not persisted')});
  await page.reload();await launch.waitFor();await launch.click();
  check('native storage.session restores query on reload',await page.locator('#goai-query').inputValue()==='controlled local test');
+ await page.locator('[data-tab="tools"]').click();
+ const emailHelp=page.locator('[data-link="https://mail.google.com/"] small');
+ check('tools starts with cached localized label',await emailHelp.textContent()==='CONTROLLED EMAIL HELP');
+ await page.locator('#goai-history-drawer > summary').click();
+ await page.locator('.goai-day-drawer > summary').first().click();
+ await page.locator('[data-delete]').first().click();
+ check('individual history deletion preserves localized tools and open drawer',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await page.locator('#goai-history-drawer').evaluate(e=>e.open)&&await page.locator('[data-delete]').count()===1);
+ await page.locator('.goai-day-drawer > summary').first().click();
+ page.once('dialog',d=>d.accept());
+ await page.locator('[data-day-delete]').first().click();
+ check('daily deletion preserves localized tools and open drawer',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await page.locator('#goai-history-drawer').evaluate(e=>e.open)&&await page.locator('[data-delete]').count()===0);
+
  await page.keyboard.press('Escape');
  check('Escape closes panel',!(await page.locator('#goai-panel').isVisible()));
  await page.keyboard.press('Control+Shift+o');

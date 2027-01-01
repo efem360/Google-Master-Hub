@@ -40,6 +40,12 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
+# Rerender the complete tools panel after history mutation so its active UI
+# language is reapplied while each handler restores drawer/scroll state.
+replace("    state.history.splice(+b.dataset.delete,1);\n    save();\n    renderTools();",
+        "    state.history.splice(+b.dataset.delete,1);\n    save();\n    render();")
+replace("      save();\n      renderTools();\n\n      $('#goai-history-drawer').open=wasOpen;",
+        "      save();\n      render();\n\n      $('#goai-history-drawer').open=wasOpen;")
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
 for browser in ('chrome','firefox'):
