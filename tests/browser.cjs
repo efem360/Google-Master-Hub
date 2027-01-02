@@ -99,6 +99,19 @@ try {
  await imagePopup.close();
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
+ // Reject a reversed hotel range without any travel navigation.
+ const hotelSummary=page.locator('details:has(#goai-hotel-search) > summary');
+ await hotelSummary.click();
+ await page.locator('#goai-hotel-city').fill('Ankara');
+ await page.locator('#goai-hotel-checkin').fill('2027-02-08');
+ await page.locator('#goai-hotel-checkout').fill('2027-02-07');
+ const tabsBeforeHotel=context.pages().length;
+ await page.locator('#goai-hotel-search').click();
+ check('reversed hotel dates rejected in panel',await page.locator('#goai-explain-body').textContent().then(t=>t.includes('Çıkış tarihi geçersiz')));
+ check('invalid hotel dates do not open a browser tab',context.pages().length===tabsBeforeHotel);
+ await page.locator('#goai-hotel-checkin').fill('');
+ await page.locator('#goai-hotel-checkout').fill('');
+ await hotelSummary.click();
  // No actual remote request: substitute service-worker fetch with a controlled response.
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
  await page.locator('#goai-content details').first().locator('summary').click();

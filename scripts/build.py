@@ -271,6 +271,9 @@ replace("          renderCurrencyResult();\n\n        }catch(error){\n          
 # Reject blank translation output and incomplete UI-catalog batch labels.
 replace("          if(!translated) throw new Error('Boş çeviri yanıtı');","          if(!translated.trim()) throw new Error('Boş çeviri yanıtı');")
 replace("        if(pieces.length===group.length) translatedParts=pieces;","        if(pieces.length===group.length && pieces.every(piece=>piece.trim())) translatedParts=pieces;")
+# Validate optional hotel calendar values and range before navigation.
+replace("    const params=new URLSearchParams();\n    params.set('q',city);","    const checkin=state.hotelCheckin||'';\n    const checkout=state.hotelCheckout||'';\n    if((checkin&&!validDate(checkin))||(checkout&&!validDate(checkout))) {\n      explain('Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.');\n      return;\n    }\n    if(checkin&&checkout&&checkout<=checkin) {\n      explain('Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.');\n      return;\n    }\n    const params=new URLSearchParams();\n    params.set('q',city);")
+replace("'Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.',","'Konaklama yeri eksik','Otel aramak için şehir veya konaklama bölgesi gir.',\n      'Konaklama tarihi geçersiz','Geçerli bir giriş veya çıkış tarihi seç.',\n      'Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.',")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
