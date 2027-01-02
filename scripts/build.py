@@ -130,6 +130,8 @@ replace("  const fillCurrencySelects=()=>{\n    const codes=currencyOptions();",
     const codes=currencyOptions();''')
 replace("      currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';\n      return;","      currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';\n      currencyStatus.textContent='Kur kaynağı mevcut değil';\n      return;")
 replace("      'Çeviri doğrudan panel içinde yapılır.',","      'Çeviri doğrudan panel içinde yapılır.',\n      'Seçilen kaynak için veri bulunamadı.','Kur kaynağı mevcut değil',")
+# Keep selected codes while respecting the missing-provider guard.
+replace("    const codes=currencyOptions();", "    // Preserve an explicitly selected currency even when the current provider\n    // temporarily has no quote. The result renderer will show the missing rate.\n    const codes=[...new Set([...currencyOptions(),state.from,state.to]\n      .filter(code=>typeof code==='string'&&code.trim()))];")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
