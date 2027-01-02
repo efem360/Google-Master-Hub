@@ -16,11 +16,18 @@ test('each alternative has every selected field operator and the existing filter
 });
 test('standalone OR, exact phrase and normal field queries retain their behavior',()=>{
  assert.equal(query('alpha beta',['or']),'alpha OR beta');
- assert.equal(query('alpha beta',['exact'],['intitle:']),'allintitle:"alpha beta"');
- assert.equal(query('alpha beta',[],['intitle:']),'allintitle:"alpha beta"');
- assert.equal(query('alpha',['or'],['intitle:']),'allintitle:"alpha"');
+ assert.equal(query('alpha beta',['exact'],['intitle:']),'intitle:"alpha beta"');
+ assert.equal(query('alpha beta',[],['intitle:']),'intitle:"alpha beta"');
+ assert.equal(query('alpha',['or'],['intitle:']),'intitle:"alpha"');
 });
 test('definition and news-source operators keep their existing specialized query behavior',()=>{
  assert.equal(query('alpha beta',['or'],['define:']),'define:"alpha OR beta"');
  assert.equal(query('alpha beta',['or'],['source:']),'source:"alpha OR beta"');
+});
+
+test('selected all-word token and empty expression guard remain unchanged outside multi-term field OR',()=>{
+ assert.equal(query('alpha',['or'],['allintitle:']),'allintitle:"alpha"');
+ assert.equal(query('alpha beta',[],['allintitle:']),'allintitle:"alpha beta"');
+ assert.equal(query(', ,',['or','group'],['intitle:']),'');
+ assert.equal(query(', ,',['or','group'],['intitle:'],{site:'example.org'}),'site:example.org');
 });
