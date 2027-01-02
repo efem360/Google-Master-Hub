@@ -1572,11 +1572,39 @@ function renderTranslate() {
   const currencyAction=$('#goai-currency-action');
 
   const currencyNumber=value=>{
-    const raw=String(value??'').trim()
-      .replace(/\s/g,'')
-      .replace(/\.(?=\d{3}(?:\D|$))/g,'')
-      .replace(',','.');
-    return raw===''?NaN:Number(raw);
+    let raw=String(value??'').trim();
+    if(/\s/.test(raw)){
+      if(!/^[+-]?\d{1,3}(?:\s+\d{3})+(?:[.,]\d+)?$/.test(raw)) return NaN;
+      raw=raw.replace(/\s/g,'');
+    }
+    if(!/^[+-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)$/.test(raw)) return NaN;
+    const sign=raw.startsWith('-')?-1:1;
+    raw=raw.replace(/^[+-]/,'');
+    let normalized=raw;
+    const dot=raw.lastIndexOf('.'),comma=raw.lastIndexOf(',');
+    const grouped=(parts)=>/^[1-9]\d{0,2}$/.test(parts[0])&&parts.slice(1).every(part=>/^\d{3}$/.test(part));
+    if(dot>=0&&comma>=0){
+      const decimal=dot>comma?'.':',';
+      const grouping=decimal==='.'?',':'.';
+      const pieces=raw.split(decimal);
+      if(pieces.length!==2||!/^\d+$/.test(pieces[1])) return NaN;
+      const groups=pieces[0].split(grouping);
+      if(!grouped(groups)) return NaN;
+      normalized=groups.join('')+'.'+pieces[1];
+    }else if(dot>=0||comma>=0){
+      const separator=dot>=0?'.':',';
+      const parts=raw.split(separator);
+      if(parts.length>2){
+        if(!grouped(parts)) return NaN;
+        normalized=parts.join('');
+      }else if(separator==='.'&&grouped(parts)){
+        // A single dot with three trailing digits retains Turkish grouping.
+        // A leading zero or a longer integer part is a decimal, not grouping.
+        normalized=parts.join('');
+      }else normalized=parts.join('.');
+    }
+    const amount=sign*Number(normalized);
+    return Number.isFinite(amount)?amount:NaN;
   };
 
   const currencyFormat=value=>
@@ -1594,7 +1622,11 @@ function renderTranslate() {
   };
 
   const fillCurrencySelects=()=>{
-    const codes=currencyOptions();
+    if(currencyFeed && state.currencySource!=='google' && !currencySource()?.rows) return;
+    // Preserve an explicitly selected currency even when the current provider
+    // temporarily has no quote. The result renderer will show the missing rate.
+    const codes=[...new Set([...currencyOptions(),state.from,state.to]
+      .filter(code=>typeof code==='string'&&code.trim()))];
 
     const makeOptions=select=>{
       const wanted=select===currencyFrom?state.from:state.to;
@@ -1613,6 +1645,19 @@ function renderTranslate() {
 
     makeOptions(currencyFrom);
     makeOptions(currencyTo);
+  };
+
+  const currencyRate=(src,code,side)=>{
+    if(code==='TRY') return 1;
+    const row=src?.rows?.[code];
+    if(!row) return null;
+    const numeric=value=>typeof value==='number'||(typeof value==='string'&&value.trim()!=='');
+    if(!numeric(row[side])||(row.u!=null&&!numeric(row.u))) return null;
+    const value=Number(row[side]);
+    const unit=row.u==null?1:Number(row.u);
+    if(!Number.isFinite(value)||value<=0||!Number.isFinite(unit)||unit<=0) return null;
+    const rate=value/unit;
+    return Number.isFinite(rate)&&rate>0?rate:null;
   };
 
   const renderCurrencyResult=()=>{
@@ -1644,6 +1689,7 @@ function renderTranslate() {
 
     if(!src||!src.rows){
       currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';
+      currencyStatus.textContent='Kur kaynağı mevcut değil';
       return;
     }
 
@@ -1654,19 +1700,7 @@ function renderTranslate() {
 
     const side=state.currencyType==='satis'?'s':'b';
 
-    const rate=code=>{
-      if(code==='TRY') return 1;
-
-      const row=src.rows[code];
-      if(!row) return null;
-
-      const value=Number(row[side]);
-      const unit=Number(row.u)||1;
-
-      return Number.isFinite(value)&&value>0
-        ?value/unit
-        :null;
-    };
+    const rate=code=>currencyRate(src,code,side);
 
     const fromRate=rate(state.from);
     const toRate=rate(state.to);
@@ -1678,8 +1712,13 @@ function renderTranslate() {
       return;
     }
 
-    const converted=amount*fromRate/toRate;
     const unitRate=fromRate/toRate;
+    const converted=amount*unitRate;
+    if(!Number.isFinite(unitRate)||unitRate<=0||!Number.isFinite(converted)||converted<=0){
+      currencyResult.textContent='Dönüşüm sonucu hesaplanamadı.';
+      currencyStatus.textContent='Veri hatası';
+      return;
+    }
 
 currencyResult.innerHTML=
   `<span style="font-size:9px;font-weight:700;letter-spacing:1px;color:#91a6cc">DÖNÜŞÜM SONUCU</span>`+
@@ -1744,8 +1783,6 @@ currencyResult.innerHTML=
           currencyLastLoaded=Date.now();
           currencyLoading=false;
 
-          if(!data.sources[state.currencySource]&&state.currencySource!=='google')
-            state.currencySource='serbest';
 
           fillCurrencySelects();
           save();
@@ -1837,7 +1874,7 @@ currencyAction.onclick=()=>{
       return;
     }
 
-    const q=`${amount} ${state.from} to ${state.to}`;
+    const q=`${currencyNumber(amount)} ${state.from} to ${state.to}`;
 
     explain(
       'Döviz dönüşümü',
@@ -1864,25 +1901,14 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
     const src=currencySource();
     const side=state.currencyType==='satis'?'s':'b';
 
-    const rate=code=>{
-      if(code==='TRY') return 1;
-
-      const row=src?.rows?.[code];
-      if(!row) return null;
-
-      const value=Number(row[side]);
-      const unit=Number(row.u)||1;
-
-      return Number.isFinite(value)&&value>0
-        ?value/unit
-        :null;
-    };
+    const rate=code=>currencyRate(src,code,side);
 
     const fromRate=rate(state.from);
     const toRate=rate(state.to);
 
-    if(src?.rows&&fromRate!==null&&toRate!==null&&toRate) {
-      const converted=amount*fromRate/toRate;
+    const unitRate=(fromRate!==null&&toRate!==null)?fromRate/toRate:NaN;
+    const converted=amount*unitRate;
+    if(src?.rows&&Number.isFinite(unitRate)&&unitRate>0&&Number.isFinite(converted)&&converted>0) {
       const typeLabel=state.currencyType==='satis'?'Satış':'Alış';
 
       log(
@@ -2777,6 +2803,8 @@ function collectPanelStrings() {
       'Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.',
       'Çeviri burada görüntülenecek.','Çeviri sonucu','Sonucu kopyala',
       'Çeviri doğrudan panel içinde yapılır.',
+      'Seçilen kaynak için veri bulunamadı.','Kur kaynağı mevcut değil',
+      'Dönüşüm sonucu hesaplanamadı.',
       'Uygula','Dil paketi indirilemedi',
       'Çeviri servisi yanıt vermedi veya paket kaydedilemedi. Tekrar deneyebilirsin.',
       'Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.',

@@ -39,6 +39,99 @@ replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=c
     const timestamp=src.t||currencyFeed.generated;""")
 replace("const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});\n      if(!r.ok) continue;\n      const data=await r.json();","const response=await GMH.remote(url,15000);\n      if(response.status<200||response.status>=300) continue;\n      const data=JSON.parse(response.responseText);")
 replace("render();\n\nexplain(\n  'Hoş geldin!',","GMH.onToggle(()=>{ if(panel.classList.contains('open')) closePanel(); else $('#goai-launch').click(); });\nrender();\n\nexplain(\n  'Hoş geldin!',")
+# Interpret decimal and thousands separators without changing ambiguous Turkish defaults.
+number_start=s.index("  const currencyNumber=value=>{")
+number_end=s.index("  const currencyFormat=",number_start)
+s=s[:number_start]+r"""  const currencyNumber=value=>{
+    let raw=String(value??'').trim();
+    if(/\s/.test(raw)){
+      if(!/^[+-]?\d{1,3}(?:\s+\d{3})+(?:[.,]\d+)?$/.test(raw)) return NaN;
+      raw=raw.replace(/\s/g,'');
+    }
+    if(!/^[+-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)$/.test(raw)) return NaN;
+    const sign=raw.startsWith('-')?-1:1;
+    raw=raw.replace(/^[+-]/,'');
+    let normalized=raw;
+    const dot=raw.lastIndexOf('.'),comma=raw.lastIndexOf(',');
+    const grouped=(parts)=>/^[1-9]\d{0,2}$/.test(parts[0])&&parts.slice(1).every(part=>/^\d{3}$/.test(part));
+    if(dot>=0&&comma>=0){
+      const decimal=dot>comma?'.':',';
+      const grouping=decimal==='.'?',':'.';
+      const pieces=raw.split(decimal);
+      if(pieces.length!==2||!/^\d+$/.test(pieces[1])) return NaN;
+      const groups=pieces[0].split(grouping);
+      if(!grouped(groups)) return NaN;
+      normalized=groups.join('')+'.'+pieces[1];
+    }else if(dot>=0||comma>=0){
+      const separator=dot>=0?'.':',';
+      const parts=raw.split(separator);
+      if(parts.length>2){
+        if(!grouped(parts)) return NaN;
+        normalized=parts.join('');
+      }else if(separator==='.'&&grouped(parts)){
+        // A single dot with three trailing digits retains Turkish grouping.
+        // A leading zero or a longer integer part is a decimal, not grouping.
+        normalized=parts.join('');
+      }else normalized=parts.join('.');
+    }
+    const amount=sign*Number(normalized);
+    return Number.isFinite(amount)?amount:NaN;
+  };
+
+"""+s[number_end:]
+replace("const q=`${amount} ${state.from} to ${state.to}`;","const q=`${currencyNumber(amount)} ${state.from} to ${state.to}`;")
+# Validate actual rate units and finite positive arithmetic before rendering or history.
+replace("  const renderCurrencyResult=()=>{", """  const currencyRate=(src,code,side)=>{
+    if(code==='TRY') return 1;
+    const row=src?.rows?.[code];
+    if(!row) return null;
+    const numeric=value=>typeof value==='number'||(typeof value==='string'&&value.trim()!=='');
+    if(!numeric(row[side])||(row.u!=null&&!numeric(row.u))) return null;
+    const value=Number(row[side]);
+    const unit=row.u==null?1:Number(row.u);
+    if(!Number.isFinite(value)||value<=0||!Number.isFinite(unit)||unit<=0) return null;
+    const rate=value/unit;
+    return Number.isFinite(rate)&&rate>0?rate:null;
+  };
+
+  const renderCurrencyResult=()=>{""")
+for indent,row in [('    ','src.rows[code]'),('    ','src?.rows?.[code]')]:
+    old=indent+"""const rate=code=>{
+      if(code==='TRY') return 1;
+
+      const row="""+row+""";
+      if(!row) return null;
+
+      const value=Number(row[side]);
+      const unit=Number(row.u)||1;
+
+      return Number.isFinite(value)&&value>0
+        ?value/unit
+        :null;
+    };"""
+    replace(old,indent+"const rate=code=>currencyRate(src,code,side);")
+replace("""    const converted=amount*fromRate/toRate;
+    const unitRate=fromRate/toRate;""","""    const unitRate=fromRate/toRate;
+    const converted=amount*unitRate;
+    if(!Number.isFinite(unitRate)||unitRate<=0||!Number.isFinite(converted)||converted<=0){
+      currencyResult.textContent='Dönüşüm sonucu hesaplanamadı.';
+      currencyStatus.textContent='Veri hatası';
+      return;
+    }""")
+replace("""    if(src?.rows&&fromRate!==null&&toRate!==null&&toRate) {
+      const converted=amount*fromRate/toRate;""","""    const unitRate=(fromRate!==null&&toRate!==null)?fromRate/toRate:NaN;
+    const converted=amount*unitRate;
+    if(src?.rows&&Number.isFinite(unitRate)&&unitRate>0&&Number.isFinite(converted)&&converted>0) {""")
+replace("      'Çeviri doğrudan panel içinde yapılır.',","      'Çeviri doğrudan panel içinde yapılır.',\n      'Dönüşüm sonucu hesaplanamadı.',")
+# Missing providers must not silently substitute a different rate source.
+replace("          if(!data.sources[state.currencySource]&&state.currencySource!=='google')\n            state.currencySource='serbest';\n","")
+replace("  const fillCurrencySelects=()=>{\n    const codes=currencyOptions();",'''  const fillCurrencySelects=()=>{
+    if(currencyFeed && state.currencySource!=='google' && !currencySource()?.rows) return;
+    const codes=currencyOptions();''')
+replace("      currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';\n      return;","      currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';\n      currencyStatus.textContent='Kur kaynağı mevcut değil';\n      return;")
+replace("      'Çeviri doğrudan panel içinde yapılır.',","      'Çeviri doğrudan panel içinde yapılır.',\n      'Seçilen kaynak için veri bulunamadı.','Kur kaynağı mevcut değil',")
+# Keep selected codes while respecting the missing-provider guard.
+replace("    const codes=currencyOptions();", "    // Preserve an explicitly selected currency even when the current provider\n    // temporarily has no quote. The result renderer will show the missing rate.\n    const codes=[...new Set([...currencyOptions(),state.from,state.to]\n      .filter(code=>typeof code==='string'&&code.trim()))];")
 # Invalidate obsolete translation work whenever a request's inputs change.
 start=s.index("  $('#goai-source').onchange=")
 end=s.index("  const currencyFeedUrl=",start)
@@ -82,7 +175,7 @@ for browser in ('chrome','firefox'):
     shutil.copytree(P/'icons',dist/'icons',dirs_exist_ok=True)
     shutil.copytree(P/'_locales',dist/'_locales',dirs_exist_ok=True)
     if browser=='firefox': shutil.copytree(P/'_locales-firefox',dist/'_locales',dirs_exist_ok=True)
-    for name in ('LICENSE','AUTHORS.md','PRIVACY.md'):
+    for name in ('LICENSE','AUTHORS.md','PRIVACY.md','THIRD-PARTY-NOTICES.md'):
         shutil.copy2(P/name,dist/name)
     manifest=json.loads((P/f'manifest.{browser}.json').read_text())
     assert manifest['version']==version, 'Manifest/package version mismatch'
