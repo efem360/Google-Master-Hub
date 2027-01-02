@@ -23,7 +23,7 @@ function fixture({initial='tr',target='en',failKey='',transportError=false}={}){
   const select={value:target},applyButton={disabled:false,textContent:'Apply'}, classes=new Set();
   const state={uiLanguage:initial},panel={dir:initial==='ar'?'rtl':'ltr',classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)}};
   const sandbox={chrome:{runtime:{sendMessage}},console:{error:()=>{}},state,panel,languages:[['tr','Türkçe'],['en','English'],['ar','العربية']],
-    $:key=>key==='#goai-ui-language'?select:applyButton,confirm:()=>true,collectPanelStrings:()=>['test'],
+    $:key=>key==='#goai-ui-language'?select:applyButton,confirm:()=>{throw Error("Unexpected routine modal")},collectPanelStrings:()=>['test'],
     translateUiCatalog:async()=>({test:'new translation'}),render:()=>{},explain:(title)=>notices.push(title),
   };
   vm.createContext(sandbox);

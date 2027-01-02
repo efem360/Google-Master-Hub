@@ -8,7 +8,7 @@ assert.ok(a>=0&&b>a&&c>=0&&d>c&&e>=0&&f>e);
 function fixture(after,before){
  const defaults={country:'www.google.com.tr'},state={q:'controlled',logic:[],operator:[],site:'',urlPath:'',exclude:'',filetype:'',after,before,country:defaults.country,mode:'14',filters:['pws=0']};
  const opened=[],copied=[],explained=[],button={};
- const ctx={state,defaults,input:{focus:()=>{},style:{}},$:()=>button,navigator:{clipboard:{writeText:async t=>copied.push(t)}},setTimeout:()=>{},googleUrl:q=>'https://www.google.com/search?'+new URLSearchParams({q}),openUrl:(...args)=>opened.push(args),explain:(...args)=>explained.push(args)};
+ const ctx={state,defaults,panelFilterMode:false,input:{focus:()=>{},style:{}},$:()=>button,navigator:{clipboard:{writeText:async t=>copied.push(t)}},setTimeout:()=>{},googleUrl:q=>'https://www.google.com/search?'+new URLSearchParams({q}),openUrl:(...args)=>opened.push(args),explain:(...args)=>explained.push(args)};
  vm.createContext(ctx);vm.runInContext(s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(e,f)+'\nthis.search=runSearch;',ctx);
  return {state,opened,copied,explained,search:ctx.search,copy:()=>button.onclick()};
 }

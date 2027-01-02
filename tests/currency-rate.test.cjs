@@ -17,7 +17,7 @@ function fixture({amount='100',from='USD',to='TRY',type='alis'}={}){
    elements.set(key,el);
   }return elements.get(key);
  }
- const sandbox={state,$,collectingUiCatalog:false,GMH:{request:o=>requests.push(o)},esc:String,save:()=>{},explain:()=>{},confirm:()=>true,log:(...args)=>history.push(args),console:{error:()=>{}},navigator:{clipboard:{}}};
+ const sandbox={state,$,collectingUiCatalog:false,GMH:{request:o=>requests.push(o)},esc:String,save:()=>{},explain:()=>{},confirm:()=>{throw Error("Unexpected routine modal")},log:(...args)=>history.push(args),console:{error:()=>{}},navigator:{clipboard:{}}};
  vm.createContext(sandbox);vm.runInContext(flow,sandbox);
  return {history,state,requests,refresh:()=>$('#goai-currency-action').onclick(),response:rows=>requests.at(-1).onload({status:200,responseText:JSON.stringify({sources:{serbest:{label:'Fixture',rows}},generated:'2027-01-01T00:00:00Z'})}),result:()=>$('#goai-currency-result'),status:()=>$('#goai-currency-status')};
 }

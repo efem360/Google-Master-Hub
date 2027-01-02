@@ -77,7 +77,7 @@ Dev.1 is a public GitHub development prerelease, not a production or published s
 
 1. Open www.google.com or www.google.com.tr.
 2. Use the extension toolbar action to open or close the floating panel.
-3. Choose a tab and module. Optional external services ask for confirmation.
+3. Choose a tab and module. Optional external services run only after an explicit action; browser permissions may be required.
 
 Chromium: extract ZIP, open the browser’s extensions page, enable Developer mode and load the folder containing manifest.json. Firefox: about:debugging → This Firefox → Load Temporary Add-on → dist/firefox/manifest.json. Disable the old userscript on the same page. Do not treat temporary/unsigned installation as a public release.
 
@@ -93,7 +93,7 @@ Chromium: extract ZIP, open the browser’s extensions page, enable Developer mo
 <table>
 <tr><td width="50%" valign="top"><a href="./docs/MODULES.md#module-search"><img src="./docs/assets/readme/search.svg" width="48" height="48" alt="Advanced search"></a><h3>01 · Advanced Google Search</h3><p>Build operator/logic queries visually.</p></td><td width="50%" valign="top"><a href="./docs/MODULES.md#module-filters"><img src="./docs/assets/readme/filters.svg" width="48" height="48" alt="Advanced filters"></a><h3>02 · Advanced filters</h3><p>Domain, path, file type, date, country and language.</p></td></tr>
 <tr><td width="50%" valign="top"><a href="./docs/MODULES.md#module-discover"><img src="./docs/assets/readme/discover.svg" width="48" height="48" alt="Discover"></a><h3>03 · Discover</h3><p>Curated research shortcuts.</p></td><td width="50%" valign="top"><a href="./docs/MODULES.md#module-football"><img src="./docs/assets/readme/football.svg" width="48" height="48" alt="Football"></a><h3>04 · Football</h3><p>Search shortcuts for football.</p></td></tr>
-<tr><td width="50%" valign="top"><a href="./docs/MODULES.md#module-ai"><img src="./docs/assets/readme/ai.svg" width="48" height="48" alt="AI Center"></a><h3>05 · AI Center</h3><p>Open AI services with explicit links.</p></td><td width="50%" valign="top"><a href="./docs/MODULES.md#module-translation"><img src="./docs/assets/readme/translation.svg" width="48" height="48" alt="Translation"></a><h3>06 · Translation</h3><p>Optional, user-confirmed translation.</p></td></tr>
+<tr><td width="50%" valign="top"><a href="./docs/MODULES.md#module-ai"><img src="./docs/assets/readme/ai.svg" width="48" height="48" alt="AI Center"></a><h3>05 · AI Center</h3><p>Open AI services with explicit links.</p></td><td width="50%" valign="top"><a href="./docs/MODULES.md#module-translation"><img src="./docs/assets/readme/translation.svg" width="48" height="48" alt="Translation"></a><h3>06 · Translation</h3><p>Optional translation initiated explicitly by the user.</p></td></tr>
 <tr><td width="50%" valign="top"><a href="./docs/MODULES.md#module-currency"><img src="./docs/assets/readme/currency.svg" width="48" height="48" alt="Currency"></a><h3>07 · Currency</h3><p>Optional public rates or Google conversion.</p></td><td width="50%" valign="top"><a href="./docs/MODULES.md#module-flight"><img src="./docs/assets/readme/flight.svg" width="48" height="48" alt="Flight"></a><h3>08 · Flight</h3><p>Compose Google Travel flight queries.</p></td></tr>
 <tr><td width="50%" valign="top"><a href="./docs/MODULES.md#module-hotel"><img src="./docs/assets/readme/hotel.svg" width="48" height="48" alt="Hotel"></a><h3>09 · Hotel</h3><p>Compose Google Travel hotel queries.</p></td><td width="50%" valign="top"><a href="./docs/MODULES.md#module-system"><img src="./docs/assets/readme/system.svg" width="48" height="48" alt="System"></a><h3>10 · System</h3><p>Local device details; optional public-IP lookup.</p></td></tr>
 <tr><td width="50%" valign="top"><a href="./docs/MODULES.md#module-history"><img src="./docs/assets/readme/history.svg" width="48" height="48" alt="History"></a><h3>11 · History</h3><p>Tab-session records and explicit export.</p></td><td width="50%" valign="top"><a href="./docs/MODULES.md#module-tools"><img src="./docs/assets/readme/tools.svg" width="48" height="48" alt="Google Tools"></a><h3>12 · Google Tools</h3><p>Explicit app and account links.</p></td></tr>
@@ -149,7 +149,7 @@ No analytics, tracking beacon, developer-owned data server, or remote executable
 |---|---|
 | Panel does not open | Enable the extension, refresh an allowed Google Search page and click the toolbar action. |
 | Duplicate panel | Disable the old userscript and refresh the tab. |
-| Translation/IP unavailable | Check feature confirmation and Firefox optional permissions. External service may be unavailable. |
+| Translation/IP unavailable | Check Firefox optional permissions and the inline feature guidance. External service may be unavailable. |
 | Temporary Firefox install disappears | Reload the temporary package; it is not a signed permanent store installation. |
 
 ## Support and contributions

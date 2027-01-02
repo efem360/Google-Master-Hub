@@ -18,7 +18,7 @@ function fixture(){
   }
   return elements.get(key);
  }
- const sandbox={state,$,collectingUiCatalog:false,GMH:{request:o=>requests.push(o)},esc:String,save:()=>{},explain:()=>{},confirm:()=>true,log:(...args)=>history.push(args),console:{error:()=>{}},navigator:{clipboard:{}}};
+ const sandbox={state,$,collectingUiCatalog:false,GMH:{request:o=>requests.push(o)},esc:String,save:()=>{},explain:()=>{},confirm:()=>{throw Error("Unexpected routine modal")},log:(...args)=>history.push(args),console:{error:()=>{}},navigator:{clipboard:{}}};
  vm.createContext(sandbox);vm.runInContext(flow,sandbox);
  const refresh=()=>$('#goai-currency-action').onclick();
  const amount=v=>{const a=$('#goai-amount');a.value=v;a.oninput({target:a});};
