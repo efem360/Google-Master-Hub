@@ -2683,6 +2683,20 @@ function renderTools() {
   }
 
 // Genel geçmişi CSV olarak indir
+  $('#goai-clear-history').onclick=()=>{
+    if(!state.history.length) return;
+    const message='Tüm geçmiş kayıtları silinsin mi?';
+    if(!confirm(activeUiDictionary[message]||message)) return;
+    const savedScroll=scrollArea.scrollTop;
+    const wasOpen=$('#goai-history-drawer').open;
+    state.history=[];
+    save();
+    renderTools();
+    $('#goai-history-drawer').open=wasOpen;
+    scrollArea.scrollTop=savedScroll;
+    applyUiPackageToPanel();
+  };
+
   $('#goai-export-csv').onclick = () => {
     exportHistory(
       'csv',
@@ -2877,7 +2891,7 @@ function collectPanelStrings() {
       'Uygula','Dil paketi indirilemedi',
       'Çeviri servisi yanıt vermedi veya paket kaydedilemedi. Tekrar deneyebilirsin.',
       'Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.',
-      'Kopyalama yapılamadı'
+      'Kopyalama yapılamadı','Tüm geçmiş kayıtları silinsin mi?'
     ].forEach(value=>strings.add(value));
 
   } finally {
