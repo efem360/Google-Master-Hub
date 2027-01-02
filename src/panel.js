@@ -2594,6 +2594,19 @@ function renderTools() {
     let mime;
     let extension;
 
+    const details=h=>{
+      if(h.type==='translate') return {
+        type:'Çeviri',context:[h.sourceLang,h.targetLang].filter(Boolean).join(' → '),
+        input:h.sourceText??'',result:h.translatedText||h.copyText||'',source:''
+      };
+      if(h.type==='currency') return {
+        type:'Döviz',context:h.currencyType??'',
+        input:[h.amount,h.from].filter(v=>v!=null&&v!=='').join(' '),
+        result:[h.converted,h.to].filter(v=>v!=null&&v!=='').join(' '),
+        source:h.currencySource??''
+      };
+      return {type:h.type||'search',context:'',input:'',result:'',source:''};
+    };
     if(format === 'csv') {
       // Quoting alone does not prevent spreadsheet applications interpreting formulas.
       // Mark formula-like CSV cells as text; the saved history and TXT stay unchanged.
@@ -2607,25 +2620,27 @@ function renderTools() {
       content = '\uFEFF' + [
         [heading],
         [],
-        ['Tarih', 'Saat', 'Arama', 'URL'],
-        ...records.map(h => [
-          (h.date || '').split(' ')[0],
-          (h.date || '').split(' ').slice(1).join(' '),
-          h.label,
-          h.url
-        ])
+        ['Tarih', 'Saat', 'Arama', 'URL', 'İşlem türü', 'Dil / kur türü', 'Girdi', 'Sonuç', 'Kur kaynağı'],
+        ...records.map(h=>{
+          const d=details(h);
+          return [(h.date || '').split(' ')[0],
+            (h.date || '').split(' ').slice(1).join(' '),h.label,h.url,
+            d.type,d.context,d.input,d.result,d.source];
+        })
       ].map(row => row.map(quote).join(';')).join('\r\n');
 
       mime = 'text/csv;charset=utf-8';
       extension = 'csv';
 
     } else {
-      content = heading + '\n\n' + records.map(h =>
-        `Tarih: ${h.date || 'Bilinmiyor'}\n` +
-        `Arama: ${h.label || ''}\n` +
-        `URL: ${h.url || ''}\n` +
-        '----------------------------------------'
-      ).join('\n\n');
+      content = heading + '\n\n' + records.map(h=>{
+        const d=details(h);
+        const extra=[['İşlem türü',d.type],['Dil / kur türü',d.context],['Girdi',d.input],
+          ['Sonuç',d.result],['Kur kaynağı',d.source]].filter(([,v])=>v!==''&&v!=null)
+          .map(([label,value])=>`${label}: ${value}\n`).join('');
+        return `Tarih: ${h.date||'Bilinmiyor'}\nArama: ${h.label||''}\nURL: ${h.url||''}\n`+
+          extra+'----------------------------------------';
+      }).join('\n\n');
 
       mime = 'text/plain;charset=utf-8';
       extension = 'txt';
