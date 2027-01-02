@@ -34,6 +34,17 @@ try {
  }
  await page.locator('#goai-root [data-tab="search"]').click();
  const q=page.locator('#goai-query');await q.fill('controlled local test');
+ // IME candidate acceptance must not navigate or create a history entry.
+ const unexpectedImePopup=context.waitForEvent('page',{timeout:350}).then(()=>true,()=>false);
+ await q.dispatchEvent('keydown',{key:'Enter',isComposing:true,bubbles:true});
+ check('composing Enter does not open a search tab',!(await unexpectedImePopup));
+ const ordinarySearchPromise=context.waitForEvent('page');
+ await q.press('Enter');
+ const ordinarySearch=await ordinarySearchPromise;
+ await ordinarySearch.waitForURL(u=>u.pathname==='/search');
+ check('ordinary Enter opens the completed synthetic query',new URL(ordinarySearch.url()).searchParams.get('q')==='controlled local test');
+ await ordinarySearch.close();
+
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();
  check('operator updates preview', await page.locator('[data-remove-token="operator:intitle:"]').count()===1);
