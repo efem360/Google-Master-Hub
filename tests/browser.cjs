@@ -251,6 +251,23 @@ try {
  await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'))return;await new Promise(r=>setTimeout(r,50))}throw Error('state not persisted')});
  await page.reload();await launch.waitFor();await launch.click();
  check('native storage.session restores query on reload',await page.locator('#goai-query').inputValue()==='controlled local test');
+ // Same-origin browser tabs have private independent drafts, and closure clears only that tab.
+ await page.locator('[data-tab="translate"]').click();
+ check('original tab keeps its own translation draft',await page.locator('#goai-translate-text').inputValue()==='controlled latest text');
+ const second=await context.newPage();
+ await second.goto('https://www.google.com/');
+ await second.locator('#goai-launch').click();
+ check('new same-origin tab starts without previous query',await second.locator('#goai-query').inputValue()==='');
+ await second.locator('[data-tab="translate"]').click();
+ check('new same-origin tab does not inherit translation draft',await second.locator('#goai-translate-text').inputValue()==='');
+ await second.locator('#goai-query').fill('second controlled Chromium tab');
+ if(!await second.locator('#goai-translate-text').isVisible())await second.locator('details:has(#goai-translate-text) > summary').click();
+ await second.locator('#goai-translate-text').fill('second synthetic Chromium draft');
+ await worker.evaluate(async()=>{for(let i=0;i<30;i++){const s=await chrome.storage.session.get(null);if(Object.values(s).some(x=>x?.q==='second controlled Chromium tab'&&x?.translateText==='second synthetic Chromium draft'))return;await new Promise(r=>setTimeout(r,50));}throw Error('second tab state not persisted')});
+ await second.close();await page.bringToFront();
+ check('original tab query and draft remain isolated',await page.locator('#goai-query').inputValue()==='controlled local test'&&await page.locator('#goai-translate-text').inputValue()==='controlled latest text');
+ await worker.evaluate(async()=>{for(let i=0;i<30;i++){const s=await chrome.storage.session.get(null);if(!Object.values(s).some(x=>x?.q==='second controlled Chromium tab'))return;await new Promise(r=>setTimeout(r,50));}throw Error('closed tab state not cleared')});
+ check('closed tab clears only its own stored state',await worker.evaluate(async()=>Object.values(await chrome.storage.session.get(null)).some(x=>x?.q==='controlled local test')));
  await page.keyboard.press('Escape');
  check('Escape closes panel',!(await page.locator('#goai-panel').isVisible()));
  await page.keyboard.press('Control+Shift+o');
