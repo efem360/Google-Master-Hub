@@ -6,7 +6,7 @@ const src=fs.readFileSync('src/panel.js','utf8');
 function fixture(mode='14'){
   const buttons=['images','news','video','shopping','books','weather','maps'].map(tactic=>({dataset:{tactic}}));
   const opened=[];
-  const state={q:'synthetic teaching',country:'www.google.com.tr',resultLanguage:'lang_tr',filters:['pws=0','tbs=li:1'],mode};
+  const state={q:'synthetic teaching',country:'www.google.com.tr',resultLanguage:'lang_tr',filters:['pws=0','tbs=li:1','tbs=qdr:w'],mode};
   const sandbox={state,URLSearchParams,enc:encodeURIComponent,esc:String,
     $:()=>({}),$$:selector=>selector==='[data-tactic]'?buttons:[],
     openUrl:(url,label,meta)=>opened.push({url,label,meta}),explain:()=>{}};
@@ -31,7 +31,8 @@ for(const [tactic,tbm] of [['images','isch'],['news','nws'],['video','vid'],['sh
       assert.equal(url.searchParams.get('gl'),'tr');
       assert.equal(url.searchParams.get('lr'),'lang_tr');
       assert.equal(url.searchParams.get('pws'),'0');
-      assert.equal(url.searchParams.get('tbs'),'li:1');
+      assert.equal(url.searchParams.get('tbs'),'li:1,qdr:w');
+      assert.equal(url.searchParams.get('hl'),'tr');
       assert.equal(f.state.mode,mode);
       assert.equal(new URL(f.normalUrl('ordinary')).searchParams.get('udm'),mode||null);
     }

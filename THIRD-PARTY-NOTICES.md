@@ -1,8 +1,8 @@
-<div align="center"><a href="./README.md"><img src="./docs/assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></a></div>
+<div align="center"><a href="https://github.com/efem360/Google-Master-Hub/blob/main/README.md"><img src="https://raw.githubusercontent.com/efem360/Google-Master-Hub/main/docs/assets/readme/document-strip.svg" width="680" alt="efem360 Google Master Hub"></a></div>
 
 # Third-party notices / Üçüncü taraf bildirimleri
 
-[English](./README.md) · [Türkçe](./README.TR.md)
+[English](https://github.com/efem360/Google-Master-Hub/blob/main/README.md) · [Türkçe](https://github.com/efem360/Google-Master-Hub/blob/main/README.TR.md)
 
 ---
 
