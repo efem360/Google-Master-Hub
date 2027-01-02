@@ -41,7 +41,7 @@ try:
     assert re.fullmatch(r'(?:127\.0\.0\.1|localhost):\d+',addr)
     allowed=['https://www.google.com/','https://www.google.com.tr/','https://www.google.com/sorry/index']
     fixture='<!doctype html><html><head><title>GMH controlled Edge fixture</title></head><body><h1>Controlled search fixture</h1></body></html>'
-    expected_search='allintitle:"controlled Edge fixture" site:example.com filetype:pdf'
+    expected_search='intitle:"controlled Edge fixture" site:example.com filetype:pdf'
     def controlled_search_url(url):
         u=urlsplit(url)
         return u.scheme=='https' and u.netloc=='www.google.com' and u.path=='/search' and parse_qs(u.query)=={'q':[expected_search],'gl':['us'],'hl':['en'],'lr':['lang_en'],'pws':['0'],'udm':['14']}
@@ -90,6 +90,7 @@ try:
             page.locator('#goai-search').click()
         popup=popup_info.value;popup.wait_for_load_state('domcontentloaded')
         check('native advanced search sends exact selected region, language and filters',controlled_search_url(popup.url) and popup.title()=='GMH controlled Edge fixture')
+        exact_search_url=popup.url
         popup.close();page.bring_to_front()
         check('native search leaves originating panel query intact',query.input_value()=='controlled Edge fixture')
         page.locator('[data-tab="tools"]').click();page.locator('#goai-history-drawer > summary').click()
@@ -98,13 +99,15 @@ try:
         with context.expect_page() as history_popup_info:
             page.locator('[data-open-link]').click()
         history_popup=history_popup_info.value;history_popup.wait_for_load_state('domcontentloaded')
-        check('native history reopens exact saved search URL',controlled_search_url(history_popup.url) and history_popup.title()=='GMH controlled Edge fixture')
+        check('native history reopens exact saved search URL',history_popup.url==exact_search_url and controlled_search_url(history_popup.url) and history_popup.title()=='GMH controlled Edge fixture')
         history_popup.close();page.bring_to_front()
         page.locator('[data-delete]').click()
         check('native history deletion keeps drawer and search settings',page.locator('#goai-history-drawer').evaluate('(e)=>e.open') and page.locator('[data-delete]').count()==0 and query.input_value()=='controlled Edge fixture')
-        page.locator('[data-tab="search"]').click();page.locator('details:has(#goai-site) > summary').click()
+        page.locator('[data-tab="search"]').click()
+        if not page.locator('#goai-site').is_visible():page.locator('details:has(#goai-site) > summary').click()
         check('native site and file selection survive history deletion',page.locator('#goai-site').input_value()=='example.com' and page.locator('#goai-filetype').input_value()=='pdf')
-
+        if not page.locator('#goai-country').is_visible():page.locator('details:has(#goai-country) > summary').click()
+        check('native region and language survive history deletion',page.locator('#goai-country').input_value()=='www.google.com' and page.locator('#goai-result-language').input_value()=='lang_en')
         for name in ('search','tactics','translate','tools'):
             page.locator('#goai-root [data-tab="'+name+'"]').click()
             check(name+' tab renders',len(page.locator('#goai-content').text_content() or '')>50)
