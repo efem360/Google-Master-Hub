@@ -1559,11 +1559,39 @@ function renderTranslate() {
   const currencyAction=$('#goai-currency-action');
 
   const currencyNumber=value=>{
-    const raw=String(value??'').trim()
-      .replace(/\s/g,'')
-      .replace(/\.(?=\d{3}(?:\D|$))/g,'')
-      .replace(',','.');
-    return raw===''?NaN:Number(raw);
+    let raw=String(value??'').trim();
+    if(/\s/.test(raw)){
+      if(!/^[+-]?\d{1,3}(?:\s+\d{3})+(?:[.,]\d+)?$/.test(raw)) return NaN;
+      raw=raw.replace(/\s/g,'');
+    }
+    if(!/^[+-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)$/.test(raw)) return NaN;
+    const sign=raw.startsWith('-')?-1:1;
+    raw=raw.replace(/^[+-]/,'');
+    let normalized=raw;
+    const dot=raw.lastIndexOf('.'),comma=raw.lastIndexOf(',');
+    const grouped=(parts)=>/^[1-9]\d{0,2}$/.test(parts[0])&&parts.slice(1).every(part=>/^\d{3}$/.test(part));
+    if(dot>=0&&comma>=0){
+      const decimal=dot>comma?'.':',';
+      const grouping=decimal==='.'?',':'.';
+      const pieces=raw.split(decimal);
+      if(pieces.length!==2||!/^\d+$/.test(pieces[1])) return NaN;
+      const groups=pieces[0].split(grouping);
+      if(!grouped(groups)) return NaN;
+      normalized=groups.join('')+'.'+pieces[1];
+    }else if(dot>=0||comma>=0){
+      const separator=dot>=0?'.':',';
+      const parts=raw.split(separator);
+      if(parts.length>2){
+        if(!grouped(parts)) return NaN;
+        normalized=parts.join('');
+      }else if(separator==='.'&&grouped(parts)){
+        // A single dot with three trailing digits retains Turkish grouping.
+        // A leading zero or a longer integer part is a decimal, not grouping.
+        normalized=parts.join('');
+      }else normalized=parts.join('.');
+    }
+    const amount=sign*Number(normalized);
+    return Number.isFinite(amount)?amount:NaN;
   };
 
   const currencyFormat=value=>
@@ -1830,7 +1858,7 @@ currencyAction.onclick=()=>{
       return;
     }
 
-    const q=`${amount} ${state.from} to ${state.to}`;
+    const q=`${currencyNumber(amount)} ${state.from} to ${state.to}`;
 
     explain(
       'Döviz dönüşümü',
