@@ -2538,7 +2538,14 @@ function renderTools() {
     let extension;
 
     if(format === 'csv') {
-      const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      // Quoting alone does not prevent spreadsheet applications interpreting formulas.
+      // Mark formula-like CSV cells as text; the saved history and TXT stay unchanged.
+      const quote = v => {
+        const text=String(v ?? '');
+        const formulaLike=/^[\t\r\n]|^[\s\uFEFF\u200B-\u200D\u2060]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/u.test(text);
+        const literal=formulaLike?"'"+text:text;
+        return '"'+literal.replace(/"/g,'""')+'"';
+      };
 
       content = '\uFEFF' + [
         [heading],
