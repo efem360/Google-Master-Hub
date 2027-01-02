@@ -3,15 +3,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const source=fs.readFileSync('src/panel.js','utf8');
 const helper=source.indexOf("  function updateTranslationSwap()");
 const start=helper>=0?helper:source.indexOf("  $('#goai-source').onchange=");
-const end=source.indexOf("  const translationResult=",start);
+const end=source.indexOf("  $('#goai-translate-text').oninput=",start);
 assert.ok(start>=0&&end>start);
 function fixture(sourceLang='en',targetLang='tr'){
  const state={sourceLang,targetLang},src={value:sourceLang},dst={value:targetLang},
- swap={disabled:false},note={hidden:true},els={'#goai-source':src,'#goai-target':dst,'#goai-swap':swap,'#goai-swap-note':note};
+ swap={disabled:false},note={hidden:true},result={textContent:'old translation',classList:{add(){}}},status={textContent:'old status'},els={'#goai-source':src,'#goai-target':dst,'#goai-swap':swap,'#goai-swap-note':note,'#goai-translation-result':result,'#goai-translation-status':status};
  let saves=0;
  const context={state,$:k=>els[k],save:()=>saves++};
- vm.createContext(context);vm.runInContext(source.slice(start,end),context);
- return {state,src,dst,swap,note,saves:()=>saves};
+ vm.createContext(context);vm.runInContext(source.slice(start,end)+'\nthis.generation=()=>textTranslationRun;',context);
+ return {state,src,dst,swap,note,result,status,generation:context.generation,saves:()=>saves};
 }
 const event={preventDefault(){},stopPropagation(){}};
 test('automatic source explicitly disables unavailable swap at render time',()=>{
