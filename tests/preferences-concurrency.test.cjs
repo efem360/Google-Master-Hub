@@ -68,3 +68,39 @@ test('a failed preference write does not poison the queue or overwrite stored va
  assert.equal((await f.pref('goai_ui_language','de',9)).ok,true);
  assert.equal((await f.call({type:'GMH_INIT'},7)).preferences.goai_ui_language,'de');
 });
+
+test('invalid preferences cannot enter the write queue or overwrite an acknowledged key',async()=>{
+ const f=fixture();
+ const first=f.pref('goai_ui_language','en',7);
+ await f.started.promise;
+ const invalid=await f.pref('history','synthetic-private-placeholder',8);
+ assert.equal(invalid.ok,false);assert.equal(invalid.error,'invalid-preference');
+ const invalidValue=await f.pref('goai_ui_language',{value:'fr'},8);
+ assert.equal(invalidValue.ok,false);assert.equal(invalidValue.error,'invalid-preference');
+ const before=f.events.slice();f.release.resolve();
+ assert.deepEqual(before,['get','set:1']);
+ assert.equal((await first).ok,true);
+ const prefs=(await f.call({type:'GMH_INIT'},9)).preferences;
+ assert.deepEqual(Object.keys(prefs),['goai_ui_language']);assert.equal(prefs.goai_ui_language,'en');
+});
+test('pending preference write does not block independent tab session mutations',async()=>{
+ const f=fixture();
+ const first=f.pref('goai_ui_language','en',7);
+ await f.started.promise;
+ const saved=await f.call({type:'GMH_STATE',state:{q:'synthetic tab eight',history:[]}},8);
+ assert.equal(saved.ok,true);
+ const view=(await f.call({type:'GMH_INIT'},8));
+ assert.equal(view.state.q,'synthetic tab eight');assert.equal(view.preferences.goai_ui_language,'tr');
+ assert.equal((await f.call({type:'GMH_INIT'},7)).state.q,undefined);
+ f.release.resolve();assert.equal((await first).ok,true);
+ assert.equal((await f.call({type:'GMH_INIT'},8)).preferences.goai_ui_language,'en');
+});
+test('three independent preference key updates survive a blocked first write',async()=>{
+ const f=fixture();const first=f.pref('goai_ui_language','en',7);await f.started.promise;
+ const second=f.pref('goai_ui_pack_en','{"fixture":"English"}',8);
+ const third=f.pref('goai_ui_pack_de','{"fixture":"Deutsch"}',9);
+ await flush();const before=f.events.slice();f.release.resolve();
+ assert.deepEqual(before,['get','set:1']);assert.ok((await Promise.all([first,second,third])).every(r=>r.ok));
+ const saved=(await f.call({type:'GMH_INIT'},10)).preferences;
+ assert.equal(saved.goai_ui_language,'en');assert.equal(saved.goai_ui_pack_en,'{"fixture":"English"}');assert.equal(saved.goai_ui_pack_de,'{"fixture":"Deutsch"}');
+});
