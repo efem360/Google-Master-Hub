@@ -268,6 +268,9 @@ s=s[:currency_start]+s[currency_end:]
 replace("  const loadCurrencyFeed=force=>{", "  const logCurrencyConversion=()=>{\n    if(state.currencySource==='google')return;\n"+currency_log.replace("currencyNumber(currencyAmount.value)","currencyNumber(state.amount)")+"  };\n\n  const loadCurrencyFeed=force=>{")
 replace("    currencyLoading=true;\n    const requestNo=++currencyRequestNo;","    currencyFeed=null;\n    currencyLastLoaded=0;\n    currencyLoading=true;\n    const requestNo=++currencyRequestNo;")
 replace("          renderCurrencyResult();\n\n        }catch(error){\n          currencyLoading=false;","          renderCurrencyResult();\n          logCurrencyConversion();\n\n        }catch(error){\n          currencyFeed=null;\n          currencyLoading=false;")
+# Reject blank translation output and incomplete UI-catalog batch labels.
+replace("          if(!translated) throw new Error('Boş çeviri yanıtı');","          if(!translated.trim()) throw new Error('Boş çeviri yanıtı');")
+replace("        if(pieces.length===group.length) translatedParts=pieces;","        if(pieces.length===group.length && pieces.every(piece=>piece.trim())) translatedParts=pieces;")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

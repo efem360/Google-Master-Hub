@@ -2884,7 +2884,7 @@ function gmTranslateRequest(source,target,text) {
           const data=JSON.parse(response.responseText);
           const translated=(data[0]||[]).map(part=>part[0]||'').join('');
 
-          if(!translated) throw new Error('Boş çeviri yanıtı');
+          if(!translated.trim()) throw new Error('Boş çeviri yanıtı');
           resolve(translated);
         } catch(error) {
           reject(error);
@@ -2947,7 +2947,7 @@ async function translateUiCatalog(strings,lang,generation) {
         const response=await gmTranslateRequest('tr',lang,joined);
         const pieces=response.split(delimiter);
 
-        if(pieces.length===group.length) translatedParts=pieces;
+        if(pieces.length===group.length && pieces.every(piece=>piece.trim())) translatedParts=pieces;
       } catch(_) {}
 
       if(!translatedParts) {
