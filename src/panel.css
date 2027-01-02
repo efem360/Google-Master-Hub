@@ -42,6 +42,7 @@
 .goai-tab{background:#18233b;border:1px solid #2e3c5b;color:#aebcdb;border-radius:8px;padding:8px 3px;font-size:10px;font-weight:800;cursor:pointer}
 .goai-tab.active{background:#344b87;border-color:#849cff;color:white}
 .goai-btn{border:1px solid #3a4c70;background:#1c2944;color:#eaf0ff;border-radius:8px;padding:8px 9px;cursor:pointer;font-weight:700;font-size:10px;white-space:nowrap}
+#goai-swap:disabled{opacity:.5;cursor:not-allowed}
 .goai-btn.search{background:#2769bd;border-color:#438be2;color:white}
 .goai-btn.copy{background:#245b50;border-color:#368b75;color:white}
 .goai-btn.clear{background:#572d3a;border-color:#a34e65;color:#ffdce3}

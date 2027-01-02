@@ -139,6 +139,16 @@ try {
  // No actual remote request: substitute service-worker fetch with a controlled response.
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
  await page.locator('#goai-content details').first().locator('summary').click();
+ // Automatic source cannot be swapped into the target language.
+ const swap=page.locator('#goai-swap'),source=page.locator('#goai-source'),target=page.locator('#goai-target');
+ await source.selectOption('auto');
+ check('automatic source clearly disables impossible swap',await swap.isDisabled()&&await page.locator('#goai-swap-note').isVisible());
+ check('automatic source preserves valid target',await target.inputValue()==='tr');
+ await source.selectOption('en');
+ check('explicit source re-enables swap',await swap.isEnabled()&&!(await page.locator('#goai-swap-note').isVisible()));
+ await swap.click();
+ check('explicit source and target swap normally',await source.inputValue()==='tr'&&await target.inputValue()==='en');
+ await swap.click();
  await page.locator('#goai-translate-text').fill('non-private synthetic text');
  page.once('dialog',d=>d.dismiss());
  await page.locator('#goai-translate').click();
