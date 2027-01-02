@@ -69,7 +69,22 @@ try {
  const [filePopup]=await Promise.all([context.waitForEvent('page'),filtersPage.locator('#goai-search').click()]);
  await filePopup.waitForURL(u=>u.pathname==='/search');
  check('native search keeps site prefix and one-character filetypes',new URL(filePopup.url()).searchParams.get('q')==='fixture site:example.org/docs (filetype:c OR filetype:h OR filetype:pdf)');
- await filePopup.close();await filtersPage.close();
+ await filePopup.close();
+ // The real excluded-words field must ignore standalone minus markers without
+ // suppressing ordinary exclusions or changing the selected page.
+ await filtersPage.locator('#goai-query').fill('');
+ await filtersPage.locator('#goai-site').fill('');
+ await filtersPage.locator('#goai-filetype').fill('');
+ await filtersPage.locator('#goai-exclude').fill('- --');
+ const invalidExcludePopup=context.waitForEvent('page',{timeout:500}).then(()=>true,()=>false);
+ await filtersPage.locator('#goai-search').click();
+ check('bare exclusion markers do not open a search tab',!(await invalidExcludePopup)&&await filtersPage.evaluate(()=>document.activeElement.id==='goai-query'));
+ await filtersPage.locator('#goai-query').fill('fixture');
+ await filtersPage.locator('#goai-exclude').fill('demo - -- -spam');
+ const [excludePopup]=await Promise.all([context.waitForEvent('page'),filtersPage.locator('#goai-search').click()]);
+ await excludePopup.waitForURL(u=>u.pathname==='/search');
+ check('native search keeps valid exclusion terms only',new URL(excludePopup.url()).searchParams.get('q')==='fixture -demo -spam');
+ await excludePopup.close();await filtersPage.close();
 
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();

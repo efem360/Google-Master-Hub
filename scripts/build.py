@@ -587,6 +587,7 @@ replace("      'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi 
         '''      'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',
       'Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.',
       'Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.',''')
+replace("    q+=' '+state.exclude.trim().split(/[,\\s]+/).filter(Boolean)\n      .map(x=>x.startsWith('-')?x:'-'+x).join(' ');","    q+=' '+state.exclude.trim().split(/[,\\s]+/).filter(x=>x&&!/^-+$/.test(x))\n      .map(x=>x.startsWith('-')?x:'-'+x).join(' ');")
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
 for browser in ('chrome','firefox'):
