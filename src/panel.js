@@ -728,16 +728,8 @@ if(selectedOperators.length) {
     ? searchPhrase
     : '"' + searchPhrase.replace(/"/g,'') + '"';
 
-  const operatorMap = {
-    'intitle:':'allintitle:',
-    'inurl:':'allinurl:',
-    'intext:':'allintext:'
-  };
-
-  q = selectedOperators.map(op => {
-    const normalizedOperator = operatorMap[op] || op;
-    return normalizedOperator + phrase;
-  }).join(' ');
+  // Keep explicitly selected basic and all-word operators distinct.
+  q = selectedOperators.map(op => op + phrase).join(' ');
 }
   }
 
