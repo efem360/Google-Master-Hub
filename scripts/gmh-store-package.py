@@ -19,7 +19,7 @@ def dist_files(browser):
     for p in sorted(d.rglob('*')):
         need(not p.is_symlink(),'Unexpected symlink in build')
         if p.is_file(): files[p.relative_to(d).as_posix()]=p.read_bytes()
-    need({'manifest.json','LICENSE','AUTHORS.md','PRIVACY.md'}<=set(files),'Required files missing')
+    need({'manifest.json','LICENSE','AUTHORS.md','PRIVACY.md','THIRD-PARTY-NOTICES.md'}<=set(files),'Required files missing')
     return files
 def read_archive(p):
     with zipfile.ZipFile(p) as z:
@@ -41,6 +41,7 @@ def snapshot():
     need(c['manifest_version']==f['manifest_version']==3,'Unexpected manifest type')
     need(f['browser_specific_settings']['gecko']['id']==GUID,'Unexpected Firefox project identity')
     need(chrome['AUTHORS.md']==firefox['AUTHORS.md']==(ROOT/'AUTHORS.md').read_bytes(),'Attribution mismatch')
+    need(chrome['THIRD-PARTY-NOTICES.md']==firefox['THIRD-PARTY-NOTICES.md']==(ROOT/'THIRD-PARTY-NOTICES.md').read_bytes(),'Third-party notice mismatch')
     return chrome,firefox,v,git('rev-parse','HEAD').decode().strip(),git('archive','--format=zip','HEAD')
 def prepare():
     c,f,v,head,source=snapshot()
