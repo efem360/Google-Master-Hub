@@ -30,6 +30,8 @@ assert m and '${' not in m.group(1)
 css=m.group(1)
 s=s[:a]+s[b:]
 s=s.replace('GM_xmlhttpRequest({','GMH.request({')
+# Preserve documented one-character file extensions such as C source/header files.
+replace('^[a-z0-9]{2,10}$','^[a-z0-9]{1,10}$')
 replace('onclick="navigator.clipboard.writeText(this.dataset.copy).then(()=>{this.textContent=\'✓\'}).catch(()=>{this.textContent=\'×\'})"','')
 replace("    const timestamp=src.t||currencyFeed.generated;","""    const copy=currencyResult.querySelector('[data-copy]');
     if(copy) copy.addEventListener('click',async()=>{

@@ -66,6 +66,25 @@ try {
  await orPopup.close();
  await page.locator('[data-logic="or"]').click();
  await logicSummary.click();
+ // Filetype-only navigation accepts a documented single character, and mixed groups retain it.
+ await page.locator('[data-op="intitle:"]').click();
+ const fileSummary=page.locator('details:has(#goai-filetype) > summary');
+ await fileSummary.click();
+ await q.fill('');
+ await page.locator('#goai-filetype').fill('.H');
+ const [filePopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-search').click()]);
+ await filePopup.waitForURL(u=>u.pathname==='/search');
+ check('filetype-only search keeps a single-character header extension',new URL(filePopup.url()).searchParams.get('q')==='filetype:h');
+ await filePopup.close();
+ await q.fill('example');
+ await page.locator('#goai-filetype').fill('.C, h, PDF, c');
+ const [mixedPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-search').click()]);
+ await mixedPopup.waitForURL(u=>u.pathname==='/search');
+ check('mixed extension search normalizes and preserves one-character types',new URL(mixedPopup.url()).searchParams.get('q')==='example (filetype:c OR filetype:h OR filetype:pdf)');
+ await mixedPopup.close();
+ await page.locator('#goai-filetype').fill('');
+ await fileSummary.click();
+ await page.locator('[data-op="intitle:"]').click();
  await q.fill('controlled local test');
 
  await page.locator('[data-tab="tactics"]').click();
