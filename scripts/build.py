@@ -164,6 +164,64 @@ new=new.replace("    try {\n      await navigator.clipboard.writeText(text);\n  
 new=new.replace("      const temp=document.createElement('textarea');", "      if(copyRun!==textTranslationRun || !translationResult.isConnected) return;\n      const temp=document.createElement('textarea');")
 assert new!=old and new.count('invalidateTranslation()')==5 and 'const {sourceLang,targetLang}=state;' in new
 s=s[:start]+new+s[end:]
+# Wait for the native extension's persistent writes before switching the UI.
+# The pinned userscript is immutable; apply the native adapter change here.
+start=s.index('async function applySelectedUiLanguage() {')
+end=s.index('\nfunction render()',start)
+old=s[start:end]
+new=old.replace('''  if(nextLanguage==='tr') {
+    uiApplyGeneration++;
+    state.uiLanguage='tr';
+    activeUiDictionary={};
+    persistentSet('goai_ui_language','tr');
+    save();
+    panel.dir='ltr';
+    render();
+    explain('Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.');
+
+    if(applyButton) applyButton.textContent='Uygula';
+    return;
+  }
+
+  if(!confirm(''', '''  if(nextLanguage!=='tr' && !confirm(''')
+new=new.replace('''    const strings=collectPanelStrings();
+
+    if(applyButton) applyButton.textContent='İndiriliyor';
+
+    const dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+
+    if(generation!==uiApplyGeneration) return;
+
+    // Paket tek seferde yazılır; yarım paket aktif dile geçirilmez.
+    persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
+
+    activeUiDictionary=dictionary;
+    state.uiLanguage=nextLanguage;
+
+    persistentSet('goai_ui_language',nextLanguage);
+    save();''','''    let dictionary={};
+    if(nextLanguage!=='tr') {
+      const strings=collectPanelStrings();
+      if(applyButton) applyButton.textContent='İndiriliyor';
+      dictionary=await translateUiCatalog(strings,nextLanguage,generation);
+      if(generation!==uiApplyGeneration) return;
+
+      // Activate only after the entire package has been acknowledged.
+      await persistentSet(UI_PACKAGE_PREFIX+nextLanguage,JSON.stringify(dictionary));
+    }
+
+    await persistentSet('goai_ui_language',nextLanguage);
+    activeUiDictionary=dictionary;
+    state.uiLanguage=nextLanguage;
+    save();''')
+new=new.replace('''    render();
+
+  } catch(error) {''','''    render();
+    if(nextLanguage==='tr') explain('Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.');
+
+  } catch(error) {''')
+assert new!=old and "await persistentSet(UI_PACKAGE_PREFIX" in new and "await persistentSet('goai_ui_language'" in new
+s=s[:start]+new+s[end:]
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
