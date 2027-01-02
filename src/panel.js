@@ -279,7 +279,7 @@ const countries = [
   ['www.google.mo','Makao','mo','zh-TW'],
   ['www.google.mg','Madagaskar','mg','mg'],
   ['www.google.mw','Malavi','mw','en'],
-  ['www.google.com.my','Malezya','ms','en'],
+  ['www.google.com.my','Malezya','my','en'],
   ['www.google.mv','Maldivler','mv','dv'],
   ['www.google.ml','Mali','ml','fr'],
   ['www.google.mt','Malta','mt','mt'],
