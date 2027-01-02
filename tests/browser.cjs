@@ -110,7 +110,8 @@ try {
  await flightSummary.click();
  await page.locator('#goai-flight-from').fill('IST');
  await page.locator('#goai-flight-to').fill('ist');
- await page.locator('#goai-flight-date').fill('2027-02-08');
+ const futureTravelDate=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+7);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
+ await page.locator('#goai-flight-date').fill(futureTravelDate);
  await page.locator('#goai-flight-oneway').click();
  const beforeFlight=context.pages().length;
  await page.locator('#goai-flight-search').click();
@@ -122,6 +123,11 @@ try {
  await flightPopup.waitForURL(u=>u.pathname==='/travel/flights');
  check('distinct airports still form a controlled flight URL',new URL(flightPopup.url()).searchParams.get('q')==='Flights from IST to SAW');
  await flightPopup.close();
+ await page.locator('#goai-flight-date').fill('2000-01-01');
+ await page.locator('#goai-flight-search').click();
+ check('past flight date blocked before opening a tab',context.pages().length===beforeFlight&&(await page.locator('#goai-explain-body').textContent()).includes('Geçmiş uçuş tarihi'));
+ await page.locator('#goai-flight-copy').click();
+ check('past flight date blocked before copy',(await page.locator('#goai-explain-body').textContent()).includes('Geçmiş uçuş tarihi'));
  await flightSummary.click();
  // Reject a reversed hotel range without any travel navigation.
  const hotelSummary=page.locator('details:has(#goai-hotel-search) > summary');
@@ -133,6 +139,10 @@ try {
  await page.locator('#goai-hotel-search').click();
  check('reversed hotel dates rejected in panel',await page.locator('#goai-explain-body').textContent().then(t=>t.includes('Çıkış tarihi geçersiz')));
  check('invalid hotel dates do not open a browser tab',context.pages().length===tabsBeforeHotel);
+ await page.locator('#goai-hotel-checkin').fill('2000-01-01');
+ await page.locator('#goai-hotel-checkout').fill('2000-01-02');
+ await page.locator('#goai-hotel-search').click();
+ check('past hotel dates blocked before opening a tab',context.pages().length===tabsBeforeHotel&&(await page.locator('#goai-explain-body').textContent()).includes('Geçmiş konaklama tarihi'));
  await page.locator('#goai-hotel-checkin').fill('');
  await page.locator('#goai-hotel-checkout').fill('');
  await hotelSummary.click();

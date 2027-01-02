@@ -3,12 +3,14 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
 const panel=fs.readFileSync('src/panel.js','utf8');
 const start=panel.indexOf("  const buildFlightUrl = () => {"),end=panel.indexOf("  $('#goai-hotel-search').onclick",start);
-const ds=panel.indexOf('function validDate(v) {'),de=panel.indexOf('\n}',ds);
+const ds=panel.indexOf('function validDate('),de=panel.indexOf('\n}',ds);
 assert.ok(start>=0&&end>start&&ds>=0&&de>ds);
 function fixture(from,to,type='roundtrip',departure='2027-02-08',returning='2027-02-08'){
  const fields=new Map(Object.entries({'#goai-flight-from':{value:from},'#goai-flight-to':{value:to},'#goai-flight-date':{value:departure},'#goai-return-date':{value:returning},'#goai-flight-passengers':{value:'2'},'#goai-flight-class':{value:'BUSINESS'},'#goai-flight-language':{value:'en'},'#goai-flight-location':{value:'GB'},'#goai-flight-currency':{value:'EUR'},'#goai-flight-search':{},'#goai-flight-copy':{}}));
  const state={flightTripType:type},opened=[],copied=[],explained=[];
- const sandbox={state,$:id=>fields.get(id),URLSearchParams,save:()=>{},explain:(...a)=>explained.push(a),openUrl:(...a)=>opened.push(a),navigator:{clipboard:{writeText:async url=>copied.push(url)}},window:{isSecureContext:true}};
+ const fixtureDate=new Date(2027,0,1,12);
+ class FixtureDate extends Date { constructor(...args){super(...(args.length?args:[fixtureDate.getTime()]));} }
+ const sandbox={Date:FixtureDate,state,$:id=>fields.get(id),URLSearchParams,save:()=>{},explain:(...a)=>explained.push(a),openUrl:(...a)=>opened.push(a),navigator:{clipboard:{writeText:async url=>copied.push(url)}},window:{isSecureContext:true}};
  vm.createContext(sandbox);vm.runInContext(panel.slice(ds,de+2)+'\n'+panel.slice(start,end),sandbox);
  return {state,opened,copied,explained,fields,search:()=>fields.get('#goai-flight-search').onclick(),copy:()=>fields.get('#goai-flight-copy').onclick()};
 }

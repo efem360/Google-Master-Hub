@@ -281,6 +281,32 @@ replace("      'Kalkış ve varış şehirlerini ayrı ayrı gir.',","      'Kal
 start=s.index('function applyPanelSearch() {')
 end=s.index('\npanelSearch.addEventListener',start)
 s=s[:start]+"function applyPanelSearch() {\n  const term = (panelSearch.value || '').trim().toLocaleLowerCase('tr-TR');\n  // textContent is independent of the previous filter's hidden state.\n  const matches = el => !!el && [\n    el.textContent || '',\n    el.getAttribute('title') || '',\n    el.getAttribute('aria-label') || '',\n    el.getAttribute('placeholder') || ''\n  ].join(' ').toLocaleLowerCase('tr-TR').includes(term);\n  const drawers = [...panelContent.querySelectorAll('details.goai-drawer')];\n  const days = [...panelContent.querySelectorAll('.goai-day-drawer')];\n  const matchedSections = [...drawers,...days].filter(el=>matches(el.querySelector(':scope > summary')));\n  const insideMatchedSection = el=>matchedSections.some(section=>section.contains(el));\n\n  panelContent.querySelectorAll('.goai-choice,.goai-history').forEach(el => {\n    const grid=el.closest('.goai-grid');\n    const title=grid?.previousElementSibling;\n    const groupMatches=title?.classList.contains('goai-title') && matches(title);\n    el.hidden = !!term && !matches(el) && !insideMatchedSection(el) && !groupMatches;\n  });\n\n  days.forEach(day => {\n    const visibleRows=[...day.querySelectorAll('.goai-history')].some(el=>!el.hidden);\n    day.hidden = !!term && !insideMatchedSection(day) && !visibleRows;\n  });\n\n  panelContent.querySelectorAll('.goai-grid').forEach(grid => {\n    const choices = [...grid.querySelectorAll('.goai-choice')];\n    if(choices.length) grid.hidden = !!term && !choices.some(el => !el.hidden);\n  });\n\n  panelContent.querySelectorAll('.goai-title').forEach(title => {\n    const next = title.nextElementSibling;\n    if(next && next.classList.contains('goai-grid')) {\n      title.hidden = !!term && !matches(title) && next.hidden;\n    }\n  });\n\n  drawers.forEach(drawer => {\n    const visibleItems = [...drawer.querySelectorAll('.goai-choice,.goai-history,.goai-day-drawer')].some(el => !el.hidden);\n    const formMatches = [...drawer.querySelectorAll('input,textarea,select,button')].some(matches);\n    // Form-only drawers (hotel, translation, site filters) are searchable too.\n    drawer.hidden = !!term && !matches(drawer) && !formMatches && !visibleItems;\n  });\n}\n"+s[end:]
+# Future travel uses the user's calendar day, not UTC (which may differ near midnight).
+replace('function validDate(v) {','function validDate(v, futureOnly=false) {')
+replace("  return !isNaN(d) && d.toISOString().slice(0,10)===v;",
+        '''  if(isNaN(d) || d.toISOString().slice(0,10)!==v) return false;
+  if(!futureOnly) return true;
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  return v>=today;''')
+replace("    if(state.flightTripType==='roundtrip' && (!validDate(returning) || returning<departure)) {",
+        '''    if(!validDate(departure,true)) {
+      explain('Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.');
+      return;
+    }
+    if(state.flightTripType==='roundtrip' && (!validDate(returning) || returning<departure)) {''')
+replace('''    const params=new URLSearchParams();
+    params.set('q',city);''',
+        '''    if([checkin,checkout].some(v=>v&&!validDate(v,true))) {
+      explain('Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.');
+      return;
+    }
+    const params=new URLSearchParams();
+    params.set('q',city);''')
+replace("      'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',",
+        '''      'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',
+      'Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.',
+      'Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.',''')
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
