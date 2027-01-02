@@ -37,6 +37,24 @@ try {
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();
  check('operator updates preview', await page.locator('[data-remove-token="operator:intitle:"]').count()===1);
+ // Reversed advanced-search dates must not produce a search/copy with impossible bounds.
+ const datesSummary=page.locator('details:has(#goai-after) > summary');
+ await datesSummary.click();
+ await page.locator('#goai-after').fill('2027-02-10');
+ await page.locator('#goai-before').fill('2027-02-08');
+ const pagesBeforeDates=context.pages().length;
+ await page.locator('#goai-search').click();
+ check('reversed advanced date filters block search',context.pages().length===pagesBeforeDates&&(await page.locator('#goai-explain-body').textContent()).includes('Arama tarih aralığı geçersiz'));
+ await page.locator('#goai-copy').click();
+ check('invalid dates also block copying the query',(await page.locator('#goai-explain-body').textContent()).includes('Arama tarih aralığı geçersiz'));
+ await page.locator('#goai-before').fill('2027-02-12');
+ const [datesPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-search').click()]);
+ await datesPopup.waitForURL(u=>u.pathname==='/search');
+ check('corrected range opens the controlled query with both dates',new URL(datesPopup.url()).searchParams.get('q').includes('after:2027-02-10 before:2027-02-12'));
+ await datesPopup.close();
+ await page.locator('#goai-after').fill('');
+ await page.locator('#goai-before').fill('');
+ await datesSummary.click();
  await page.locator('[data-tab="tactics"]').click();
  check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
  await page.locator('[data-tab="translate"]').click();

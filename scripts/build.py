@@ -232,6 +232,25 @@ replace("      q='\"'+q.replace(/\"/g,'')+'\"';", "      const phrase=q.replace(
 replace("      q='\"'+q.replace(/\"/g,'').trim().split(/\\s+/).join(' * ')+'\"';", "      const words=q.replace(/\"/g,'').trim().split(/\\s+/).filter(Boolean);\n      q=words.length?'\"'+words.join(' * ')+'\"':'';")
 replace("    if(selectedLogic.includes('group')) {", "    if(q && selectedLogic.includes('group')) {")
 replace("if(selectedOperators.length) {", "if(q && selectedOperators.length) {")
+# Reject contradictory advanced search filters before navigation or clipboard.
+replace("function query() {",'''function validateSearchDates() {
+  const after=state.after||'';
+  const before=state.before||'';
+  if((after&&!validDate(after))||(before&&!validDate(before))){
+    explain('Arama tarihi geçersiz','Geçerli bir başlangıç veya bitiş tarihi seç.');
+    return false;
+  }
+  if(after&&before&&after>before){
+    explain('Arama tarih aralığı geçersiz','Bitiş tarihi, başlangıç tarihinden önce olamaz.');
+    return false;
+  }
+  return true;
+}
+
+function query() {''')
+replace("function runSearch() {\n  const q=query();","function runSearch() {\n  if(!validateSearchDates()) return;\n  const q=query();")
+replace("$('#goai-copy').onclick=async()=>{\n  const text=query();","$('#goai-copy').onclick=async()=>{\n  if(!validateSearchDates()) return;\n  const text=query();")
+replace("      'Operatör kaldırıldı','Arama operatörü kaldırıldı.',","      'Operatör kaldırıldı','Arama operatörü kaldırıldı.',\n      'Arama tarihi geçersiz','Geçerli bir başlangıç veya bitiş tarihi seç.',\n      'Arama tarih aralığı geçersiz','Bitiş tarihi, başlangıç tarihinden önce olamaz.',")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
