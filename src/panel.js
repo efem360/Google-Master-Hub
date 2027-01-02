@@ -700,7 +700,8 @@ function query() {
   // Birbiriyle çakışan temel arama biçimleri
   if(q) {
     if(selectedLogic.includes('exact')) {
-      q='"'+q.replace(/"/g,'')+'"';
+      const phrase=q.replace(/"/g,'');
+      q=phrase.trim()?'"'+phrase+'"':'';
     }
     else if(selectedLogic.includes('or')) {
       q=q.split(/[\s,]+/).filter(Boolean).join(' OR ');
@@ -712,16 +713,17 @@ function query() {
       }
     }
     else if(selectedLogic.includes('wildcard')) {
-      q='"'+q.replace(/"/g,'').trim().split(/\s+/).join(' * ')+'"';
+      const words=q.replace(/"/g,'').trim().split(/\s+/).filter(Boolean);
+      q=words.length?'"'+words.join(' * ')+'"':'';
     }
 
     // Gruplandırma diğer arama biçimleriyle birlikte kullanılabilir.
-    if(selectedLogic.includes('group')) {
+    if(q && selectedLogic.includes('group')) {
       q='('+q+')';
     }
 
     // Seçilen operatörleri Google sözdizimine uygun uygula.
-if(selectedOperators.length) {
+if(q && selectedOperators.length) {
   const searchPhrase = q.trim();
   const phrase = searchPhrase.startsWith('"') &&
                  searchPhrase.endsWith('"')

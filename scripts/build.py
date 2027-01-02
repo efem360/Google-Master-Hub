@@ -227,6 +227,11 @@ replace("      const quote = v => '\"' + String(v ?? '').replace(/\"/g, '\"\"') 
 # Preserve the exact explicitly selected search field operator.
 replace("  const operatorMap = {\n    'intitle:':'allintitle:',\n    'inurl:':'allinurl:',\n    'intext:':'allintext:'\n  };\n\n  q = selectedOperators.map(op => {\n    const normalizedOperator = operatorMap[op] || op;\n    return normalizedOperator + phrase;\n  }).join(' ');", "  // Keep explicitly selected basic and all-word operators distinct.\n  q = selectedOperators.map(op => op + phrase).join(' ');")
 replace("    q+=' '+state.exclude.trim().split(/[,\\s]+/).filter(Boolean)\n      .map(x=>x.startsWith('-')?x:'-'+x).join(' ');","    q+=' '+state.exclude.trim().split(/[,\\s]+/).filter(x=>x&&!/^-+$/.test(x))\n      .map(x=>x.startsWith('-')?x:'-'+x).join(' ');")
+# Do not wrap an empty normalized phrase/alternative list as a usable query.
+replace("      q='\"'+q.replace(/\"/g,'')+'\"';", "      const phrase=q.replace(/\"/g,'');\n      q=phrase.trim()?'\"'+phrase+'\"':'';")
+replace("      q='\"'+q.replace(/\"/g,'').trim().split(/\\s+/).join(' * ')+'\"';", "      const words=q.replace(/\"/g,'').trim().split(/\\s+/).filter(Boolean);\n      q=words.length?'\"'+words.join(' * ')+'\"':'';")
+replace("    if(selectedLogic.includes('group')) {", "    if(q && selectedLogic.includes('group')) {")
+replace("if(selectedOperators.length) {", "if(q && selectedOperators.length) {")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
