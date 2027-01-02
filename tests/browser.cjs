@@ -256,6 +256,24 @@ try {
  await page.keyboard.press('Control+Shift+o');
  check('keyboard opens panel',await page.locator('#goai-panel').isVisible());
  check('no page script errors',errs.length===0);
+ // Re-select a previously downloaded pack from extension storage, without remote calls or dialogs.
+ await worker.evaluate(async()=>{const data=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences']||{};await chrome.storage.local.set({'gmh.preferences':{...data,goai_ui_language:'tr',goai_ui_pack_en:JSON.stringify({'Hoş geldin!':'CONTROLLED CACHED'})}});});
+ await worker.evaluate(()=>{globalThis.__cacheNetworkRequests=0;globalThis.fetch=async()=>{globalThis.__cacheNetworkRequests++;throw Error('unexpected remote call while reusing UI package')};});
+ const cachePage=await context.newPage();
+ await cachePage.goto('https://www.google.com/');
+ await cachePage.locator('#goai-launch').waitFor({timeout:15000});
+ await cachePage.locator('#goai-launch').click();
+ await cachePage.locator('#goai-ui-language').selectOption('en');
+ let cacheDialogs=0;const cacheDialog=d=>{cacheDialogs++;d.dismiss();};
+ cachePage.on('dialog',cacheDialog);
+ await cachePage.locator('#goai-ui-apply').click();
+ await worker.evaluate(async()=>{for(let i=0;i<25;i++){const p=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences'];if(p?.goai_ui_language==='en')return;await new Promise(r=>setTimeout(r,80))}throw Error('cached UI preference not persisted');});
+ check('stored UI language selected without dialog or background fetch',cacheDialogs===0&&(await worker.evaluate(()=>__cacheNetworkRequests))===0);
+ check('stored UI package reused without overwrite',await worker.evaluate(async()=>JSON.parse((await chrome.storage.local.get('gmh.preferences'))['gmh.preferences'].goai_ui_pack_en)['Hoş geldin!']==='CONTROLLED CACHED'));
+ await cachePage.locator('#goai-ui-language').selectOption('tr');
+ await cachePage.locator('#goai-ui-apply').click();
+ await worker.evaluate(async()=>{for(let i=0;i<25;i++){const p=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences'];if(p?.goai_ui_language==='tr')return;await new Promise(r=>setTimeout(r,80))}throw Error('Turkish preference not restored');});
+ await cachePage.close();
  const mobile=await context.newPage();await mobile.setViewportSize({width:350,height:720});await mobile.goto('https://www.google.com.tr/');await mobile.locator('#goai-launch').click();
  const box=await mobile.locator('#goai-panel').boundingBox();
  check('mobile panel fits width',box.x>=0&&box.x+box.width<=350);

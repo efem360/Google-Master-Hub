@@ -3021,7 +3021,11 @@ async function applySelectedUiLanguage() {
 
   if(!languages.some(l=>l[0]===nextLanguage && l[0]!=='auto')) return;
 
-  if(nextLanguage!=='tr' && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
+  const stored=nextLanguage==='tr'?null:loadUiPackage(nextLanguage);
+  const cached=stored && typeof stored==='object' && !Array.isArray(stored) &&
+    Object.keys(stored).length>0 && Object.entries(stored).every(([key,value])=>
+      key.trim() && typeof value==='string' && value.trim()) ? stored : null;
+  if(nextLanguage!=='tr' && !cached && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
   uiApplyInProgress=true;
   const generation=++uiApplyGeneration;
   const previousLanguage=state.uiLanguage||'tr';
@@ -3034,8 +3038,8 @@ async function applySelectedUiLanguage() {
   panel.classList.add('goai-translating');
 
   try {
-    let dictionary={};
-    if(nextLanguage!=='tr') {
+    let dictionary=cached||{};
+    if(nextLanguage!=='tr' && !cached) {
       const strings=collectPanelStrings();
       if(applyButton) applyButton.textContent='İndiriliyor';
       dictionary=await translateUiCatalog(strings,nextLanguage,generation);
