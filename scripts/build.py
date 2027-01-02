@@ -257,6 +257,8 @@ replace("      'Operatör kaldırıldı','Arama operatörü kaldırıldı.',"," 
 replace("  q = selectedOperators.map(op => op + phrase).join(' ');", "  const fieldOperators=['intitle:','allintitle:','inurl:','allinurl:','intext:','allintext:'];\n  const alternatives=state.q.trim().split(/[\\s,]+/).map(term=>term.replace(/\"/g,'')).filter(Boolean);\n  if(selectedLogic.includes('or') && !selectedLogic.includes('exact') &&\n     alternatives.length>1 && selectedOperators.every(op=>fieldOperators.includes(op))){\n    const branches=alternatives.map(term=>{\n      const fields=selectedOperators.map(op=>op.replace(/^allin/,'in')+'\"'+term+'\"').join(' ');\n      return selectedOperators.length>1?'('+fields+')':fields;\n    });\n    q='('+branches.join(' OR ')+')';\n  }else{\n    q=selectedOperators.map(op=>op+phrase).join(' ');\n  }")
 # Normalize the site field before deciding whether a filter exists.
 replace("  if(state.site.trim()) {\n    q+=' site:'+state.site.trim().replace(/^https?:\\/\\//,'').replace(/\\/+$/,'');\n  }","  const site=state.site.trim().replace(/^https?:\\/\\//i,'').replace(/\\/+$/,'').trim();\n  if(site) q+=' site:'+site;")
+# Explicit vertical tactics must not inherit the general Google result mode.
+replace("  if(state.mode) p.set('udm',state.mode);","  if(state.mode && !Object.hasOwn(extra,'tbm')) p.set('udm',state.mode);")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

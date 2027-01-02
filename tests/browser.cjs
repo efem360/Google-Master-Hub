@@ -89,6 +89,14 @@ try {
 
  await page.locator('[data-tab="tactics"]').click();
  check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
+ // Explicit category and ordinary result mode must remain independent.
+ const imagePopupPromise=context.waitForEvent('page');
+ await page.locator('[data-tactic="images"]').click();
+ const imagePopup=await imagePopupPromise;
+ await imagePopup.waitForURL(u=>u.pathname==='/search');
+ const imageQuery=new URL(imagePopup.url()).searchParams;
+ check('image tactic opens only the explicit vertical',imageQuery.get('tbm')==='isch'&&!imageQuery.has('udm'));
+ await imagePopup.close();
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
  // No actual remote request: substitute service-worker fetch with a controlled response.
