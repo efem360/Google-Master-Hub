@@ -43,16 +43,30 @@ try {
  check('panel filtering is default when no query is restored',await mode.getAttribute('aria-pressed')==='true');
  const verifyIme=async label=>{
   const before=context.pages().length;
-  const events=await q.evaluate(el=>{
-   return [{isComposing:true,keyCode:13},{isComposing:false,keyCode:229}].map(value=>{
-    const event=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true,isComposing:value.isComposing});
-    Object.defineProperty(event,'keyCode',{value:value.keyCode});
-    el.dispatchEvent(event);
-    return {keyCode:event.keyCode,isComposing:event.isComposing,prevented:event.defaultPrevented};
-   });
+  // isComposing is intrinsic to KeyboardEvent. Legacy keyCode must use a real
+  // Chromium input dispatch, not a page-world expando invisible to content scripts.
+  const composing=await q.evaluate(el=>{
+   const event=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true,isComposing:true});
+   el.dispatchEvent(event);
+   return {isComposing:event.isComposing,prevented:event.defaultPrevented};
   });
+  await q.focus();
+  await q.evaluate(el=>{
+   window.__gmhTestIme=null;
+   el.addEventListener('keydown',event=>{
+    setTimeout(()=>{window.__gmhTestIme={key:event.key,keyCode:event.keyCode,isComposing:event.isComposing,prevented:event.defaultPrevented};},0);
+   },{once:true});
+  });
+  const cdp=await context.newCDPSession(page);
+  try {
+   await cdp.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:229,nativeVirtualKeyCode:229});
+   await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:229,nativeVirtualKeyCode:229});
+  } finally {await cdp.detach();}
+  await page.waitForFunction(()=>window.__gmhTestIme!==null);
+  const legacy=await page.evaluate(()=>window.__gmhTestIme);
+  console.log('IME fixture actual',label,JSON.stringify({composing,legacy}));
   await page.waitForTimeout(100);
-  check(label+' composing and legacy IME key are not consumed or submitted',events.length===2&&events[0].isComposing&&events[1].keyCode===229&&events.every(x=>!x.prevented)&&context.pages().length===before);
+  check(label+' composing and legacy IME key are not consumed or submitted',composing.isComposing&&!composing.prevented&&legacy.key==='Enter'&&legacy.keyCode===229&&!legacy.prevented&&context.pages().length===before);
  };
  await q.fill('controlled composing text');await verifyIme('panel mode');
  await q.fill('kontrollü yerel filtre');const tabsBeforeFilter=context.pages().length;await q.press('Enter');
