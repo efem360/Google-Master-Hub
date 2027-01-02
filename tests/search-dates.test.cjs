@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const s=fs.readFileSync('src/panel.js','utf8');
-const a=s.indexOf('function validDate(v) {'),b=s.indexOf('function log(',a);
+const a=s.indexOf('function validDate('),b=s.indexOf('function log(',a);
 const c=s.indexOf('function runSearch() {'),d=s.indexOf('function refreshPreview()',c);
 const e=s.indexOf("$('#goai-copy').onclick=async()=>{"),f=s.indexOf("\n$$('[data-tab]')",e);
 assert.ok(a>=0&&b>a&&c>=0&&d>c&&e>=0&&f>e);

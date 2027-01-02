@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const panel=fs.readFileSync('src/panel.js','utf8');
-const a=panel.indexOf('function validDate(v) {'),b=panel.indexOf('function log(',a);
+const a=panel.indexOf('function validDate('),b=panel.indexOf('function log(',a);
 assert.ok(a>=0&&b>a);
 function query(q,logic=[],operator=[],filters={}){
  const state={q,logic,operator,site:'',urlPath:'',exclude:'',filetype:'',after:'',before:'',...filters};

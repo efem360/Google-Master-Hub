@@ -7,11 +7,13 @@ assert.ok(start>=0);
 const end=panel.indexOf('\n  };',start);
 assert.ok(end>start);
 const hotelFlow=panel.slice(start,end+5);
-const dateStart=panel.indexOf('function validDate(v) {');
+const dateStart=panel.indexOf('function validDate(');
 const dateEnd=panel.indexOf('\n}',dateStart);
 function fixture(checkin,checkout,city='Ankara'){
  const state={hotelCity:city,hotelCheckin:checkin,hotelCheckout:checkout,hotelGuests:'2',hotelCurrency:'TRY'},opened=[],explanations=[],button={};
- const sandbox={state,$:()=>button,URLSearchParams,explain:(...a)=>explanations.push(a),openUrl:(...a)=>opened.push(a)};
+ const fixtureDate=new Date(2027,0,1,12);
+ class FixtureDate extends Date { constructor(...args){super(...(args.length?args:[fixtureDate.getTime()]));} }
+ const sandbox={Date:FixtureDate,state,$:()=>button,URLSearchParams,explain:(...a)=>explanations.push(a),openUrl:(...a)=>opened.push(a)};
  vm.createContext(sandbox);
  vm.runInContext(panel.slice(dateStart,dateEnd+2)+'\n'+hotelFlow,sandbox);
  return {run:()=>button.onclick(),opened,explanations};

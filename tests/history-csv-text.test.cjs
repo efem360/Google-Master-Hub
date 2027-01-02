@@ -36,7 +36,7 @@ test('all CSV cells are quoted and literal-marked without delimiter or newline b
   const rec=record('";=1+1\nquoted"','=1+1');
   const rows=parse(fixture([rec],'csv','+1+1').text);
   assert.equal(rows[0][0],"'+1+1");
-  assert.deepEqual(rows[3],['02.01.2027','06:10',rec.label,"'=1+1"]);
+  assert.deepEqual(rows[3],['02.01.2027','06:10',rec.label,"'=1+1",'search','','','','']);
 });
 test('ordinary Unicode, quote and semicolon search text remains unchanged',()=>{
   const labels=['Ankara "müze"','Türkçe; 日本語','a+b','foo@example.com',"'already literal"];
@@ -56,5 +56,5 @@ test('export never mutates history and TXT retains exact original terms',()=>{
 test('CSV retains UTF-8 BOM, semicolon header and CRLF rows',()=>{
   const csv=fixture([record('ordinary')]);
   assert.equal(csv.type,'text/csv;charset=utf-8');
-  assert.ok(csv.text.startsWith('\uFEFF"Test"\r\n\r\n"Tarih";"Saat";"Arama";"URL"\r\n'));
+  assert.ok(csv.text.startsWith('\uFEFF"Test"\r\n\r\n"Tarih";"Saat";"Arama";"URL";"İşlem türü";"Dil / kur türü";"Girdi";"Sonuç";"Kur kaynağı"\r\n'));
 });

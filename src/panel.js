@@ -442,13 +442,13 @@ document.documentElement.appendChild(root);
 
 
 root.innerHTML = `
-<button id="goai-launch">✦ efem360</button>
-<section id="goai-panel">
+<button id="goai-launch" type="button" aria-label="efem360 Assistant" aria-controls="goai-panel" aria-expanded="false">✦ efem360</button>
+<section id="goai-panel" aria-label="efem360 Assistant">
   <header id="goai-head">
     <div class="goai-brand"><strong>✦ efem360 ASSISTANT</strong><small id="goai-dynamic-slogan">Her pikselinde alın teri var.</small></div>
     <select class="goai-input" id="goai-ui-language" aria-label="Panel dili" title="Panel dili">${languages.filter(l=>l[0]!=='auto').map(l=>`<option value="${l[0]}" ${state.uiLanguage===l[0]?'selected':''}>${esc(l[1])}</option>`).join('')}</select>
     <button type="button" class="goai-btn search" id="goai-ui-apply" title="Seçilen panel dilini indir ve uygula">Uygula</button>
-    <div class="goai-head-actions"><button class="goai-icon" id="goai-min">−</button> <button class="goai-icon" id="goai-close">×</button></div>
+    <div class="goai-head-actions"><button class="goai-icon" id="goai-min" type="button" aria-label="Paneli küçült" title="Paneli küçült">−</button> <button class="goai-icon" id="goai-close" type="button" aria-label="Paneli kapat" title="Paneli kapat">×</button></div>
   </header>
 
   <div id="goai-explain">
@@ -511,12 +511,18 @@ const slogans = [
 
 let sloganIndex = 0;
 
+function renderSlogan() {
+  const el=root.querySelector('#goai-dynamic-slogan');
+  if(!el) return;
+  const localized=state.uiLanguage!=='tr' ? slogans.map(value=>activeUiDictionary?.[value])
+    .filter(value=>typeof value==='string'&&value.trim()) : [];
+  const available=localized.length ? localized : slogans;
+  el.textContent=available[sloganIndex%available.length];
+}
 setInterval(() => {
-  const el = root.querySelector('#goai-dynamic-slogan');
-  if (!el) return;
-  sloganIndex = (sloganIndex + 1) % slogans.length;
-  el.textContent = slogans[sloganIndex];
-}, 5000);
+  sloganIndex=(sloganIndex+1)%slogans.length;
+  renderSlogan();
+},5000);
 
 const panel = $('#goai-panel');
 const input = $('#goai-query');
@@ -700,10 +706,14 @@ function googleUrl(q,extra={}) {
   return `https://${country[0]}/search?${p.toString()}`;
 }
 
-function validDate(v) {
+function validDate(v, futureOnly=false) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const d = new Date(v+'T00:00:00Z');
-  return !isNaN(d) && d.toISOString().slice(0,10)===v;
+  if(isNaN(d) || d.toISOString().slice(0,10)!==v) return false;
+  if(!futureOnly) return true;
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  return v>=today;
 }
 
 function validateSearchDates() {
@@ -1306,13 +1316,14 @@ function renderTranslate() {
               ${languages.map(l=>`<option value="${l[0]}" ${state.sourceLang===l[0]?'selected':''}>${esc(l[1])}</option>`).join('')}
             </select>
           </label>
-          <button type="button" class="goai-btn" id="goai-swap" aria-label="Kaynak ve hedef dilleri değiştir" title="Dilleri değiştir" style="align-self:end;flex:0 0 38px">⇄</button>
+          <button type="button" class="goai-btn" id="goai-swap" aria-describedby="goai-swap-note" aria-label="Kaynak ve hedef dilleri değiştir" title="Dilleri değiştir" style="align-self:end;flex:0 0 38px">⇄</button>
           <label class="goai-muted">Hedef dil
             <select class="goai-input" id="goai-target">
               ${languages.filter(l=>l[0]!=='auto').map(l=>`<option value="${l[0]}" ${state.targetLang===l[0]?'selected':''}>${esc(l[1])}</option>`).join('')}
             </select>
           </label>
         </div>
+        <div class="goai-inline-note" id="goai-swap-note" hidden>Dilleri değiştirmek için kaynak dili elle seçin.</div>
         <label class="goai-muted" style="display:block;margin-top:9px">Çevrilecek metin
           <textarea class="goai-input" id="goai-translate-text" rows="4" placeholder="Çevirmek istediğin metni buraya yaz..." style="width:100%;min-height:92px;resize:vertical;margin-top:5px">${esc(state.translateText||'')}</textarea>
         </label>
@@ -1488,7 +1499,13 @@ function renderTranslate() {
       </div>
     </details>`;
 
-  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;invalidateTranslation();save();};
+  function updateTranslationSwap() {
+    const automatic=state.sourceLang==='auto';
+    $('#goai-swap').disabled=automatic;
+    $('#goai-swap-note').hidden=!automatic;
+  }
+  updateTranslationSwap();
+  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;updateTranslationSwap();invalidateTranslation();save();};
   $('#goai-target').onchange=e=>{state.targetLang=e.target.value;invalidateTranslation();save();};
 
   $('#goai-swap').onclick=e=>{
@@ -1519,6 +1536,13 @@ function renderTranslate() {
     const text=(state.translateText||'').trim();
     if(!text) {
       explain('Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.');
+      $('#goai-translate-text').focus();
+      return;
+    }
+    if(text.length>16000) {
+      const message='Çeviri isteği en fazla 16.000 karakter olabilir. Metni kısaltıp tekrar deneyin.';
+      translationStatus.textContent=message;
+      explain('Metin çok uzun',message);
       $('#goai-translate-text').focus();
       return;
     }
@@ -1652,7 +1676,11 @@ function renderTranslate() {
     const codes=source?.rows
       ?Object.keys(source.rows)
       :['USD','TRY','EUR','GBP','JPY','CAD','AUD','CHF','AED','SAR','KHR','VND'];
-    return [...new Set(['TRY',...codes])];
+    const googleCodes=state.currencySource==='google'
+      ?[state.from,state.to,...Object.values(currencyFeed?.sources||{}).flatMap(src=>Object.keys(src?.rows||{}))]
+        .filter(code=>typeof code==='string'&&/^[A-Z]{3}$/.test(code))
+      :[];
+    return [...new Set(['TRY',...codes,...googleCodes])];
   };
 
   const fillCurrencySelects=()=>{
@@ -1698,8 +1726,8 @@ function renderTranslate() {
     const isGoogle=state.currencySource==='google';
 
     currencyTypeSelect.disabled=isGoogle;
-    currencyFrom.disabled=isGoogle;
-    currencyTo.disabled=isGoogle;
+    currencyFrom.disabled=false;
+    currencyTo.disabled=false;
 
     currencyAction.textContent=isGoogle?"Google'da ara":'Kuru yenile';
 
@@ -1889,8 +1917,7 @@ currencyResult.innerHTML=
   currencySourceSelect.onchange=e=>{
     state.currencySource=e.target.value;
 
-    if(state.currencySource!=='google'&&currencyFeed)
-      fillCurrencySelects();
+    fillCurrencySelects();
 
     save();
     renderCurrencyResult();
@@ -2037,6 +2064,10 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
       explain('Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.');
       return;
     }
+    if(!validDate(departure,true)) {
+      explain('Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.');
+      return;
+    }
     if(state.flightTripType==='roundtrip' && (!validDate(returning) || returning<departure)) {
       explain('Dönüş tarihi eksik veya geçersiz','Dönüş tarihi, gidiş tarihinden önce olamaz.');
       return;
@@ -2099,6 +2130,10 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
     }
     if(checkin&&checkout&&checkout<=checkin) {
       explain('Çıkış tarihi geçersiz','Çıkış tarihi, giriş tarihinden sonra olmalıdır.');
+      return;
+    }
+    if([checkin,checkout].some(v=>v&&!validDate(v,true))) {
+      explain('Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.');
       return;
     }
     const params=new URLSearchParams();
@@ -2225,6 +2260,19 @@ if(h.type==='translate') {
       ${action?`${arrow}<span class="goai-history-action" title="${esc(action)}">${esc(action)}</span>`:''}
     </span>
   `;
+}
+
+function historyCopyValue(h) {
+  if(h.copyText) return h.copyText;
+  if(h.url) return h.url;
+  if(h.type==='currency' && h.converted!=null && String(h.converted).trim() && h.to)
+    return String(h.converted)+' '+h.to;
+  return '';
+}
+
+function historyCopyTitle(h) {
+  if(h.type==='currency' && !h.url) return 'Sonucu kopyala';
+  return h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala';
 }
 
 function renderTools() {
@@ -2445,9 +2493,7 @@ function renderTools() {
 
                       ${h.url?'<button class="goai-btn" data-open-link="'+h.index+'" title="Bağlantıyı aç">↗</button>':''}
 
-                      <button class="goai-btn goai-copy-link"
-                              data-copy-link="${h.index}"
-                              title="${h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala'}">⧉</button>
+                      ${historyCopyValue(h)?'<button class="goai-btn goai-copy-link" data-copy-link="'+h.index+'" title="'+esc(historyCopyTitle(h))+'">⧉</button>':''}
 
                       <button class="goai-btn clear"
                               data-delete="${h.index}"
@@ -2496,7 +2542,7 @@ function renderTools() {
     const wasOpen=drawer.open;
     state.history.splice(+b.dataset.delete,1);
     save();
-    renderTools();
+    render();
     const newDrawer=$('#goai-history-drawer');
     newDrawer.open=wasOpen;
     scrollArea.scrollTop=savedScroll;
@@ -2520,7 +2566,7 @@ function renderTools() {
     const h=state.history[+b.dataset.copyLink];
     if(!h) return;
 
-    const copyText=h.copyText||h.url;
+    const copyText=historyCopyValue(h);
     if(!copyText) return;
 
     try {
@@ -2542,17 +2588,17 @@ function renderTools() {
 
       const oldText=b.textContent;
       b.textContent='✓';
-      b.title='Bağlantı kopyalandı';
+      b.title=h.url&&!h.copyText?'Bağlantı kopyalandı':'Kopyalandı ✓';
 
       setTimeout(()=>{
         if(b.isConnected) {
           b.textContent=oldText;
-          b.title=h.copyText?'Çeviriyi kopyala':'Bağlantıyı kopyala';
+          b.title=historyCopyTitle(h);
         }
       },1200);
 
     } catch(error) {
-      alert('Bağlantı kopyalanamadı. Tarayıcı izinlerini kontrol edin.');
+      alert('Kopyalanamadı. Tarayıcı izinlerini kontrol edin.');
     }
   });
 
@@ -2576,7 +2622,7 @@ function renderTools() {
       );
 
       save();
-      renderTools();
+      render();
 
       $('#goai-history-drawer').open=wasOpen;
       scrollArea.scrollTop=savedScroll;
@@ -2594,6 +2640,19 @@ function renderTools() {
     let mime;
     let extension;
 
+    const details=h=>{
+      if(h.type==='translate') return {
+        type:'Çeviri',context:[h.sourceLang,h.targetLang].filter(Boolean).join(' → '),
+        input:h.sourceText??'',result:h.translatedText||h.copyText||'',source:''
+      };
+      if(h.type==='currency') return {
+        type:'Döviz',context:h.currencyType??'',
+        input:[h.amount,h.from].filter(v=>v!=null&&v!=='').join(' '),
+        result:[h.converted,h.to].filter(v=>v!=null&&v!=='').join(' '),
+        source:h.currencySource??''
+      };
+      return {type:h.type||'search',context:'',input:'',result:'',source:''};
+    };
     if(format === 'csv') {
       // Quoting alone does not prevent spreadsheet applications interpreting formulas.
       // Mark formula-like CSV cells as text; the saved history and TXT stay unchanged.
@@ -2607,25 +2666,27 @@ function renderTools() {
       content = '\uFEFF' + [
         [heading],
         [],
-        ['Tarih', 'Saat', 'Arama', 'URL'],
-        ...records.map(h => [
-          (h.date || '').split(' ')[0],
-          (h.date || '').split(' ').slice(1).join(' '),
-          h.label,
-          h.url
-        ])
+        ['Tarih', 'Saat', 'Arama', 'URL', 'İşlem türü', 'Dil / kur türü', 'Girdi', 'Sonuç', 'Kur kaynağı'],
+        ...records.map(h=>{
+          const d=details(h);
+          return [(h.date || '').split(' ')[0],
+            (h.date || '').split(' ').slice(1).join(' '),h.label,h.url,
+            d.type,d.context,d.input,d.result,d.source];
+        })
       ].map(row => row.map(quote).join(';')).join('\r\n');
 
       mime = 'text/csv;charset=utf-8';
       extension = 'csv';
 
     } else {
-      content = heading + '\n\n' + records.map(h =>
-        `Tarih: ${h.date || 'Bilinmiyor'}\n` +
-        `Arama: ${h.label || ''}\n` +
-        `URL: ${h.url || ''}\n` +
-        '----------------------------------------'
-      ).join('\n\n');
+      content = heading + '\n\n' + records.map(h=>{
+        const d=details(h);
+        const extra=[['İşlem türü',d.type],['Dil / kur türü',d.context],['Girdi',d.input],
+          ['Sonuç',d.result],['Kur kaynağı',d.source]].filter(([,v])=>v!==''&&v!=null)
+          .map(([label,value])=>`${label}: ${value}\n`).join('');
+        return `Tarih: ${h.date||'Bilinmiyor'}\nArama: ${h.label||''}\nURL: ${h.url||''}\n`+
+          extra+'----------------------------------------';
+      }).join('\n\n');
 
       mime = 'text/plain;charset=utf-8';
       extension = 'txt';
@@ -2683,6 +2744,20 @@ function renderTools() {
   }
 
 // Genel geçmişi CSV olarak indir
+  $('#goai-clear-history').onclick=()=>{
+    if(!state.history.length) return;
+    const message='Tüm geçmiş kayıtları silinsin mi?';
+    if(!confirm(activeUiDictionary[message]||message)) return;
+    const savedScroll=scrollArea.scrollTop;
+    const wasOpen=$('#goai-history-drawer').open;
+    state.history=[];
+    save();
+    renderTools();
+    $('#goai-history-drawer').open=wasOpen;
+    scrollArea.scrollTop=savedScroll;
+    applyUiPackageToPanel();
+  };
+
   $('#goai-export-csv').onclick = () => {
     exportHistory(
       'csv',
@@ -2746,10 +2821,11 @@ function applyUiPackageToPanel() {
   const lang=state.uiLanguage||'tr';
 
   if(lang==='tr') {
+    renderSlogan();
     const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
     let node;
     while((node=walker.nextNode())) {
-      if(node.__goaiOriginal!==undefined) node.nodeValue=node.__goaiOriginal;
+      if(node.parentElement?.id!=='goai-dynamic-slogan'&&node.__goaiOriginal!==undefined) node.nodeValue=node.__goaiOriginal;
     }
 
     panel.querySelectorAll('[data-goai-original-placeholder],[data-goai-original-title],[data-goai-original-aria]').forEach(el=>{
@@ -2763,20 +2839,20 @@ function applyUiPackageToPanel() {
   const dict=activeUiDictionary && Object.keys(activeUiDictionary).length
     ? activeUiDictionary : loadUiPackage(lang);
   activeUiDictionary=dict;
+  renderSlogan();
 
   const walker=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT);
   let node;
 
   while((node=walker.nextNode())) {
     const parent=node.parentElement;
-    if(!parent || parent.closest('script,style,input,textarea,.goai-preview,.goai-history,.goai-example,#goai-ui-language')) continue;
+    if(!parent || parent.closest('script,style,input,textarea,.goai-preview,.goai-history,.goai-example,#goai-ui-language,#goai-dynamic-slogan')) continue;
 
     if(node.__goaiOriginal===undefined) node.__goaiOriginal=node.nodeValue;
     const original=node.__goaiOriginal;
 
-    if(Object.prototype.hasOwnProperty.call(dict,original)) {
-      node.nodeValue=dict[original];
-    }
+    const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+    node.nodeValue=typeof translated==='string'&&translated.trim()?translated:original;
   }
 
   panel.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
@@ -2791,16 +2867,15 @@ function applyUiPackageToPanel() {
       const original=el.dataset[key]!==undefined ? el.dataset[key] : el.getAttribute(attr);
       el.dataset[key]=original;
 
-      if(Object.prototype.hasOwnProperty.call(dict,original)) {
-        el.setAttribute(attr,dict[original]);
-      }
+      const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+      el.setAttribute(attr,typeof translated==='string'&&translated.trim()?translated:original);
     }
   });
 }
 
 function collectPanelStrings() {
   const strings=new Set();
-  const privateArea='script,style,.goai-preview,.goai-history,#goai-history-drawer,.goai-example,#goai-explain-body,#goai-token-count,#goai-ui-language,#goai-translation-result,#goai-currency-result,#goai-ip,#goai-browser,#goai-platform,#goai-screen,#goai-language,#goai-timezone';
+  const privateArea='#goai-dynamic-slogan,script,style,.goai-preview,.goai-history,#goai-history-drawer,.goai-example,#goai-explain-body,#goai-token-count,#goai-ui-language,#goai-translation-result,#goai-currency-result,#goai-ip,#goai-browser,#goai-platform,#goai-screen,#goai-language,#goai-timezone';
   const isPrivate=element=>!element || !!element.closest(privateArea);
 
   const scan=()=>{
@@ -2818,8 +2893,13 @@ function collectPanelStrings() {
     panel.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
       if(isPrivate(el)) return;
 
-      for(const attr of ['placeholder','title','aria-label']) {
-        const value=el.getAttribute(attr);
+      for(const [attr,key] of [
+        ['placeholder','goaiOriginalPlaceholder'],
+        ['title','goaiOriginalTitle'],
+        ['aria-label','goaiOriginalAria']
+      ]) {
+        if(!el.hasAttribute(attr)) continue;
+        const value=el.dataset[key]!==undefined?el.dataset[key]:el.getAttribute(attr);
         if(value && value.trim()) strings.add(value);
       }
     });
@@ -2840,6 +2920,7 @@ function collectPanelStrings() {
     state.tab='tools'; renderTools(); scan();
 
     scan();
+    slogans.forEach(value=>strings.add(value));
 
     [
       'Nasıl yardımcı olabilirim?','Hoş geldin!',
@@ -2854,6 +2935,8 @@ function collectPanelStrings() {
       'Kalkış ve varış şehirlerini ayrı ayrı gir.',
       'Kalkış ve varış aynı','Farklı bir kalkış ve varış şehri veya havalimanı seç.',
       'Gidiş tarihi eksik veya geçersiz','Geçerli bir gidiş tarihi seç.',
+      'Geçmiş uçuş tarihi','Gidiş tarihi bugün ya da gelecekte olmalı.',
+      'Geçmiş konaklama tarihi','Konaklama tarihleri bugün ya da gelecekte olmalı.',
       'Dönüş tarihi eksik veya geçersiz','Dönüş tarihi, gidiş tarihinden önce olamaz.',
       'Google Uçuş araması','Hazırlanan uçuş araması yeni sekmede açılıyor.',
       'Uçuş bağlantısı kopyalandı',
@@ -2870,6 +2953,7 @@ function collectPanelStrings() {
       'Google arama merkezi',
       'Operatörleri, akıllı arama biçimlerini ve filtreleri kullanarak aramanı özelleştir.',
       'Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.',
+      'Metin çok uzun','Çeviri isteği en fazla 16.000 karakter olabilir. Metni kısaltıp tekrar deneyin.',
       'Çeviri burada görüntülenecek.','Çeviri sonucu','Sonucu kopyala',
       'Çeviri doğrudan panel içinde yapılır.',
       'Seçilen kaynak için veri bulunamadı.','Kur kaynağı mevcut değil',
@@ -2877,7 +2961,7 @@ function collectPanelStrings() {
       'Uygula','Dil paketi indirilemedi',
       'Çeviri servisi yanıt vermedi veya paket kaydedilemedi. Tekrar deneyebilirsin.',
       'Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.',
-      'Kopyalama yapılamadı'
+      'Kopyalama yapılamadı','Tüm geçmiş kayıtları silinsin mi?'
     ].forEach(value=>strings.add(value));
 
   } finally {
@@ -3012,6 +3096,10 @@ async function translateUiCatalog(strings,lang,generation) {
   return dictionary;
 }
 
+function uiTextDirection(language) {
+  return ['ar','he','dv','ckb','ps','fa','sd','ur','ug','yi'].includes(language)?'rtl':'ltr';
+}
+
 async function applySelectedUiLanguage() {
   if(uiApplyInProgress) return;
 
@@ -3021,7 +3109,11 @@ async function applySelectedUiLanguage() {
 
   if(!languages.some(l=>l[0]===nextLanguage && l[0]!=='auto')) return;
 
-  if(nextLanguage!=='tr' && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
+  const stored=nextLanguage==='tr'?null:loadUiPackage(nextLanguage);
+  const cached=stored && typeof stored==='object' && !Array.isArray(stored) &&
+    Object.keys(stored).length>0 && Object.entries(stored).every(([key,value])=>
+      key.trim() && typeof value==='string' && value.trim()) ? stored : null;
+  if(nextLanguage!=='tr' && !cached && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
   uiApplyInProgress=true;
   const generation=++uiApplyGeneration;
   const previousLanguage=state.uiLanguage||'tr';
@@ -3034,8 +3126,8 @@ async function applySelectedUiLanguage() {
   panel.classList.add('goai-translating');
 
   try {
-    let dictionary={};
-    if(nextLanguage!=='tr') {
+    let dictionary=cached||{};
+    if(nextLanguage!=='tr' && !cached) {
       const strings=collectPanelStrings();
       if(applyButton) applyButton.textContent='İndiriliyor';
       dictionary=await translateUiCatalog(strings,nextLanguage,generation);
@@ -3050,7 +3142,7 @@ async function applySelectedUiLanguage() {
     state.uiLanguage=nextLanguage;
     save();
 
-    panel.dir=(nextLanguage==='ar'||nextLanguage==='he')?'rtl':'ltr';
+    panel.dir=uiTextDirection(nextLanguage);
     panel.classList.remove('goai-translating');
 
     render();
@@ -3060,7 +3152,7 @@ async function applySelectedUiLanguage() {
     state.uiLanguage=previousLanguage;
     activeUiDictionary=loadUiPackage(previousLanguage);
 
-    panel.dir=(previousLanguage==='ar'||previousLanguage==='he')?'rtl':'ltr';
+    panel.dir=uiTextDirection(previousLanguage);
     panel.classList.remove('goai-translating');
 
     render();
@@ -3167,7 +3259,7 @@ input.addEventListener('input',()=>{
 });
 
 input.addEventListener('keydown',e=>{
-  if(e.key==='Enter') runSearch();
+  if(e.key==='Enter' && !e.isComposing && e.keyCode!==229) runSearch();
 });
 
 $('#goai-search').onclick=runSearch;
@@ -3215,14 +3307,21 @@ $$('[data-tab]').forEach(b=>b.onclick=()=>{
 });
 
 $('#goai-launch').onclick=()=>{
+  const launcher=$('#goai-launch');
   panel.classList.add('open');
-  $('#goai-launch').classList.add('goai-hidden');
+  launcher.setAttribute('aria-expanded','true');
+  launcher.classList.add('goai-hidden');
   input.focus();
 };
 
-function closePanel() {
+function closePanel(event) {
+  const launcher=$('#goai-launch');
+  const wasInside=panel.contains(document.activeElement)||
+    !!(event?.target&&panel.contains(event.target));
   panel.classList.remove('open');
-  $('#goai-launch').classList.remove('goai-hidden');
+  launcher.classList.remove('goai-hidden');
+  launcher.setAttribute('aria-expanded','false');
+  if(wasInside) launcher.focus({preventScroll:true});
 }
 
 $('#goai-close').onclick=closePanel;
@@ -3235,7 +3334,7 @@ $('#goai-ui-language').onchange=()=>{
 
 activeUiDictionary=loadUiPackage(state.uiLanguage);
 $('#goai-ui-language').value=state.uiLanguage;
-panel.dir = (state.uiLanguage==='ar' || state.uiLanguage==='he') ? 'rtl' : 'ltr';
+panel.dir = uiTextDirection(state.uiLanguage);
 
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && panel.classList.contains('open')) closePanel();

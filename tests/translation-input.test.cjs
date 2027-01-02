@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const panel=fs.readFileSync('src/panel.js','utf8');
-const start=panel.indexOf("  $('#goai-source').onchange=");
+const start=panel.indexOf("  function updateTranslationSwap()");
 const end=panel.indexOf("  const currencyFeedUrl=",start);
 assert.ok(start>0&&end>start);
 function fixture(){
   const classes=new Set(['empty']);
   const elements={};
-  for(const id of ['source','target','swap','translate-text','translate','translation-copy','translation-result','translation-status']){
+  for(const id of ['source','target','swap','swap-note','translate-text','translate','translation-copy','translation-result','translation-status']){
     elements['#goai-'+id]={textContent:'',value:'',focus:()=>{},isConnected:true};
   }
   const result=elements['#goai-translation-result'];
