@@ -1652,7 +1652,11 @@ function renderTranslate() {
     const codes=source?.rows
       ?Object.keys(source.rows)
       :['USD','TRY','EUR','GBP','JPY','CAD','AUD','CHF','AED','SAR','KHR','VND'];
-    return [...new Set(['TRY',...codes])];
+    const googleCodes=state.currencySource==='google'
+      ?[state.from,state.to,...Object.values(currencyFeed?.sources||{}).flatMap(src=>Object.keys(src?.rows||{}))]
+        .filter(code=>typeof code==='string'&&/^[A-Z]{3}$/.test(code))
+      :[];
+    return [...new Set(['TRY',...codes,...googleCodes])];
   };
 
   const fillCurrencySelects=()=>{
@@ -1698,8 +1702,8 @@ function renderTranslate() {
     const isGoogle=state.currencySource==='google';
 
     currencyTypeSelect.disabled=isGoogle;
-    currencyFrom.disabled=isGoogle;
-    currencyTo.disabled=isGoogle;
+    currencyFrom.disabled=false;
+    currencyTo.disabled=false;
 
     currencyAction.textContent=isGoogle?"Google'da ara":'Kuru yenile';
 
@@ -1889,8 +1893,7 @@ currencyResult.innerHTML=
   currencySourceSelect.onchange=e=>{
     state.currencySource=e.target.value;
 
-    if(state.currencySource!=='google'&&currencyFeed)
-      fillCurrencySelects();
+    fillCurrencySelects();
 
     save();
     renderCurrencyResult();

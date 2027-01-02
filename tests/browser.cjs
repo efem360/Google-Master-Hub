@@ -169,6 +169,23 @@ try {
  check('late obsolete native response does not overwrite latest result',await page.evaluate(()=>new Promise(resolve=>{const el=document.getElementById('goai-translation-result');let valid=el.textContent==='LATEST RESULT';const observer=new MutationObserver(()=>{if(el.textContent!=='LATEST RESULT')valid=false;});observer.observe(el,{characterData:true,childList:true,subtree:true});setTimeout(()=>{observer.disconnect();resolve(valid&&el.textContent==='LATEST RESULT')},300);})));
  check('native latest fixture used one controlled request',await worker.evaluate(()=>__latestCalls)===1);
 
+ // Google mode must allow direct pair selection without a local-rate request.
+ await worker.evaluate(()=>{globalThis.__googleCurrencyRequests=0;globalThis.fetch=async()=>{globalThis.__googleCurrencyRequests++;throw Error('unexpected background request in Google mode')};});
+ await page.locator('#goai-currency-drawer summary').click();
+ await page.locator('#goai-currency-source').selectOption('google');
+ check('Google currency selectors enabled; bank rate side disabled',await page.locator('#goai-from').isEnabled()&&await page.locator('#goai-to').isEnabled()&&await page.locator('#goai-currency-type').isDisabled());
+ await page.locator('#goai-from').selectOption('GBP');
+ await page.locator('#goai-to').selectOption('JPY');
+ await page.locator('#goai-amount').fill('100');
+ const [currencyPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-currency-action').click()]);
+ await currencyPopup.waitForURL(u=>u.pathname==='/search');
+ check('Google converter uses selected pair in controlled popup',new URL(currencyPopup.url()).searchParams.get('q')==='100 GBP to JPY');
+ check('Google mode makes no background currency feed request',await worker.evaluate(()=>__googleCurrencyRequests)===0);
+ await currencyPopup.close();
+ await page.locator('#goai-currency-source').selectOption('serbest');
+ await page.locator('#goai-from').selectOption('USD');await page.locator('#goai-to').selectOption('TRY');
+ await page.locator('#goai-currency-drawer summary').click();
+
  // Local synthetic rate fixture: a fractional dot amount must stay fractional.
  await worker.evaluate(()=>{globalThis.fetch=async(u)=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Fixture',rows:{USD:{b:35,s:36,u:1},EUR:{b:38,s:39,u:1}}}},generated:'2026-12-31T00:00:00Z'})};};});
  await page.locator('#goai-currency-drawer summary').click();
