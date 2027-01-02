@@ -1630,6 +1630,19 @@ function renderTranslate() {
     makeOptions(currencyTo);
   };
 
+  const currencyRate=(src,code,side)=>{
+    if(code==='TRY') return 1;
+    const row=src?.rows?.[code];
+    if(!row) return null;
+    const numeric=value=>typeof value==='number'||(typeof value==='string'&&value.trim()!=='');
+    if(!numeric(row[side])||(row.u!=null&&!numeric(row.u))) return null;
+    const value=Number(row[side]);
+    const unit=row.u==null?1:Number(row.u);
+    if(!Number.isFinite(value)||value<=0||!Number.isFinite(unit)||unit<=0) return null;
+    const rate=value/unit;
+    return Number.isFinite(rate)&&rate>0?rate:null;
+  };
+
   const renderCurrencyResult=()=>{
     const isGoogle=state.currencySource==='google';
 
@@ -1669,19 +1682,7 @@ function renderTranslate() {
 
     const side=state.currencyType==='satis'?'s':'b';
 
-    const rate=code=>{
-      if(code==='TRY') return 1;
-
-      const row=src.rows[code];
-      if(!row) return null;
-
-      const value=Number(row[side]);
-      const unit=Number(row.u)||1;
-
-      return Number.isFinite(value)&&value>0
-        ?value/unit
-        :null;
-    };
+    const rate=code=>currencyRate(src,code,side);
 
     const fromRate=rate(state.from);
     const toRate=rate(state.to);
@@ -1693,8 +1694,13 @@ function renderTranslate() {
       return;
     }
 
-    const converted=amount*fromRate/toRate;
     const unitRate=fromRate/toRate;
+    const converted=amount*unitRate;
+    if(!Number.isFinite(unitRate)||unitRate<=0||!Number.isFinite(converted)||converted<=0){
+      currencyResult.textContent='Dönüşüm sonucu hesaplanamadı.';
+      currencyStatus.textContent='Veri hatası';
+      return;
+    }
 
 currencyResult.innerHTML=
   `<span style="font-size:9px;font-weight:700;letter-spacing:1px;color:#91a6cc">DÖNÜŞÜM SONUCU</span>`+
@@ -1879,25 +1885,14 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
     const src=currencySource();
     const side=state.currencyType==='satis'?'s':'b';
 
-    const rate=code=>{
-      if(code==='TRY') return 1;
-
-      const row=src?.rows?.[code];
-      if(!row) return null;
-
-      const value=Number(row[side]);
-      const unit=Number(row.u)||1;
-
-      return Number.isFinite(value)&&value>0
-        ?value/unit
-        :null;
-    };
+    const rate=code=>currencyRate(src,code,side);
 
     const fromRate=rate(state.from);
     const toRate=rate(state.to);
 
-    if(src?.rows&&fromRate!==null&&toRate!==null&&toRate) {
-      const converted=amount*fromRate/toRate;
+    const unitRate=(fromRate!==null&&toRate!==null)?fromRate/toRate:NaN;
+    const converted=amount*unitRate;
+    if(src?.rows&&Number.isFinite(unitRate)&&unitRate>0&&Number.isFinite(converted)&&converted>0) {
       const typeLabel=state.currencyType==='satis'?'Satış':'Alış';
 
       log(
@@ -2792,6 +2787,7 @@ function collectPanelStrings() {
       'Önce metin yaz','Çevirmek istediğin metni çeviri alanına yaz.',
       'Çeviri burada görüntülenecek.','Çeviri sonucu','Sonucu kopyala',
       'Çeviri doğrudan panel içinde yapılır.',
+      'Dönüşüm sonucu hesaplanamadı.',
       'Uygula','Dil paketi indirilemedi',
       'Çeviri servisi yanıt vermedi veya paket kaydedilemedi. Tekrar deneyebilirsin.',
       'Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.',
