@@ -281,6 +281,23 @@ replace("      'Kalkış ve varış şehirlerini ayrı ayrı gir.',","      'Kal
 start=s.index('function applyPanelSearch() {')
 end=s.index('\npanelSearch.addEventListener',start)
 s=s[:start]+"function applyPanelSearch() {\n  const term = (panelSearch.value || '').trim().toLocaleLowerCase('tr-TR');\n  // textContent is independent of the previous filter's hidden state.\n  const matches = el => !!el && [\n    el.textContent || '',\n    el.getAttribute('title') || '',\n    el.getAttribute('aria-label') || '',\n    el.getAttribute('placeholder') || ''\n  ].join(' ').toLocaleLowerCase('tr-TR').includes(term);\n  const drawers = [...panelContent.querySelectorAll('details.goai-drawer')];\n  const days = [...panelContent.querySelectorAll('.goai-day-drawer')];\n  const matchedSections = [...drawers,...days].filter(el=>matches(el.querySelector(':scope > summary')));\n  const insideMatchedSection = el=>matchedSections.some(section=>section.contains(el));\n\n  panelContent.querySelectorAll('.goai-choice,.goai-history').forEach(el => {\n    const grid=el.closest('.goai-grid');\n    const title=grid?.previousElementSibling;\n    const groupMatches=title?.classList.contains('goai-title') && matches(title);\n    el.hidden = !!term && !matches(el) && !insideMatchedSection(el) && !groupMatches;\n  });\n\n  days.forEach(day => {\n    const visibleRows=[...day.querySelectorAll('.goai-history')].some(el=>!el.hidden);\n    day.hidden = !!term && !insideMatchedSection(day) && !visibleRows;\n  });\n\n  panelContent.querySelectorAll('.goai-grid').forEach(grid => {\n    const choices = [...grid.querySelectorAll('.goai-choice')];\n    if(choices.length) grid.hidden = !!term && !choices.some(el => !el.hidden);\n  });\n\n  panelContent.querySelectorAll('.goai-title').forEach(title => {\n    const next = title.nextElementSibling;\n    if(next && next.classList.contains('goai-grid')) {\n      title.hidden = !!term && !matches(title) && next.hidden;\n    }\n  });\n\n  drawers.forEach(drawer => {\n    const visibleItems = [...drawer.querySelectorAll('.goai-choice,.goai-history,.goai-day-drawer')].some(el => !el.hidden);\n    const formMatches = [...drawer.querySelectorAll('input,textarea,select,button')].some(matches);\n    // Form-only drawers (hotel, translation, site filters) are searchable too.\n    drawer.hidden = !!term && !matches(drawer) && !formMatches && !visibleItems;\n  });\n}\n"+s[end:]
+# Keep catalog keys canonical and never leak a previous language into missing labels.
+replace("""    if(Object.prototype.hasOwnProperty.call(dict,original)) {
+      node.nodeValue=dict[original];
+    }""","""    const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+    node.nodeValue=typeof translated==='string'&&translated.trim()?translated:original;""")
+replace("""      if(Object.prototype.hasOwnProperty.call(dict,original)) {
+        el.setAttribute(attr,dict[original]);
+      }""","""      const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+      el.setAttribute(attr,typeof translated==='string'&&translated.trim()?translated:original);""")
+replace("""      for(const attr of ['placeholder','title','aria-label']) {
+        const value=el.getAttribute(attr);""","""      for(const [attr,key] of [
+        ['placeholder','goaiOriginalPlaceholder'],
+        ['title','goaiOriginalTitle'],
+        ['aria-label','goaiOriginalAria']
+      ]) {
+        if(!el.hasAttribute(attr)) continue;
+        const value=el.dataset[key]!==undefined?el.dataset[key]:el.getAttribute(attr);""")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

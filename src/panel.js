@@ -2774,9 +2774,8 @@ function applyUiPackageToPanel() {
     if(node.__goaiOriginal===undefined) node.__goaiOriginal=node.nodeValue;
     const original=node.__goaiOriginal;
 
-    if(Object.prototype.hasOwnProperty.call(dict,original)) {
-      node.nodeValue=dict[original];
-    }
+    const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+    node.nodeValue=typeof translated==='string'&&translated.trim()?translated:original;
   }
 
   panel.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
@@ -2791,9 +2790,8 @@ function applyUiPackageToPanel() {
       const original=el.dataset[key]!==undefined ? el.dataset[key] : el.getAttribute(attr);
       el.dataset[key]=original;
 
-      if(Object.prototype.hasOwnProperty.call(dict,original)) {
-        el.setAttribute(attr,dict[original]);
-      }
+      const translated=Object.prototype.hasOwnProperty.call(dict,original)?dict[original]:null;
+      el.setAttribute(attr,typeof translated==='string'&&translated.trim()?translated:original);
     }
   });
 }
@@ -2818,8 +2816,13 @@ function collectPanelStrings() {
     panel.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
       if(isPrivate(el)) return;
 
-      for(const attr of ['placeholder','title','aria-label']) {
-        const value=el.getAttribute(attr);
+      for(const [attr,key] of [
+        ['placeholder','goaiOriginalPlaceholder'],
+        ['title','goaiOriginalTitle'],
+        ['aria-label','goaiOriginalAria']
+      ]) {
+        if(!el.hasAttribute(attr)) continue;
+        const value=el.dataset[key]!==undefined?el.dataset[key]:el.getAttribute(attr);
         if(value && value.trim()) strings.add(value);
       }
     });
