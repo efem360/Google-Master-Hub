@@ -251,6 +251,15 @@ try {
  await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'))return;await new Promise(r=>setTimeout(r,50))}throw Error('state not persisted')});
  await page.reload();await launch.waitFor();await launch.click();
  check('native storage.session restores query on reload',await page.locator('#goai-query').inputValue()==='controlled local test');
+ // Add controlled saved results to the real session store to test restored history rendering.
+ await worker.evaluate(async()=>{const data=await chrome.storage.session.get(null);const entry=Object.entries(data).find(([,x])=>x?.q==='controlled local test');if(!entry)throw Error('controlled session missing');const [key,value]=entry;await chrome.storage.session.set({[key]:{...value,history:[{type:'currency',date:'01.01.2027 12:00',label:'Controlled result',converted:'300,00',to:'TRY',amount:'10,00',from:'USD',url:''},{type:'currency',date:'01.01.2027 12:00',label:'Incomplete result',url:''}]}});});
+ await page.reload();await launch.waitFor();await launch.click();
+ await page.locator('[data-tab="tools"]').click();
+ await page.locator('#goai-history-drawer > summary').click();
+ await page.locator('.goai-day-drawer > summary').first().click();
+ check('local currency history offers a result-specific copy control',await page.locator('.goai-history [data-copy-link][title="Sonucu kopyala"]').count()===1);
+ check('incomplete currency record does not advertise unusable copy',await page.locator('.goai-history [data-copy-link]').count()===1);
+
  await page.keyboard.press('Escape');
  check('Escape closes panel',!(await page.locator('#goai-panel').isVisible()));
  await page.keyboard.press('Control+Shift+o');
