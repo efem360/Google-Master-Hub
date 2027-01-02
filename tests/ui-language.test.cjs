@@ -5,7 +5,7 @@ const vm=require('node:vm');
 
 const bridgeSource=fs.readFileSync('src/bridge.js','utf8');
 const panelSource=fs.readFileSync('src/panel.js','utf8');
-const applySource=panelSource.slice(panelSource.indexOf('async function applySelectedUiLanguage()'),panelSource.indexOf('\nfunction render()',panelSource.indexOf('async function applySelectedUiLanguage()')));
+const applySource=panelSource.slice(panelSource.indexOf('function uiTextDirection('),panelSource.indexOf('\nfunction render()',panelSource.indexOf('async function applySelectedUiLanguage()')));
 function fixture({initial='tr',target='en',failKey='',transportError=false}={}){
   const prefs={goai_ui_language:initial};
   if(initial!=='tr')prefs['goai_ui_pack_'+initial]=JSON.stringify({test:'previous translation'});
