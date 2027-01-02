@@ -224,6 +224,8 @@ assert new!=old and "await persistentSet(UI_PACKAGE_PREFIX" in new and "await pe
 s=s[:start]+new+s[end:]
 # Preserve formula-like exported CSV cells as text without changing saved history.
 replace("      const quote = v => '\"' + String(v ?? '').replace(/\"/g, '\"\"') + '\"';", "      // Quoting alone does not prevent spreadsheet applications interpreting formulas.\n      // Mark formula-like CSV cells as text; the saved history and TXT stay unchanged.\n      const quote = v => {\n        const text=String(v ?? '');\n        const formulaLike=/^[\\t\\r\\n]|^[\\s\\uFEFF\\u200B-\\u200D\\u2060]*[=+\\-@\\uFF1D\\uFF0B\\uFF0D\\uFF20]/u.test(text);\n        const literal=formulaLike?\"'\"+text:text;\n        return '\"'+literal.replace(/\"/g,'\"\"')+'\"';\n      };")
+# Preserve the exact explicitly selected search field operator.
+replace("  const operatorMap = {\n    'intitle:':'allintitle:',\n    'inurl:':'allinurl:',\n    'intext:':'allintext:'\n  };\n\n  q = selectedOperators.map(op => {\n    const normalizedOperator = operatorMap[op] || op;\n    return normalizedOperator + phrase;\n  }).join(' ');", "  // Keep explicitly selected basic and all-word operators distinct.\n  q = selectedOperators.map(op => op + phrase).join(' ');")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
