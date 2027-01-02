@@ -37,3 +37,18 @@ test('quoted spreadsheet text stays plain while TXT retains literal content',()=
  const csv=setup().run('csv',[fixture]).payload,txt=setup().run('txt',[fixture]).payload;
  assert.ok(csv.includes("'=2+2"));assert.ok(csv.includes('quoted ""text""'));assert.ok(txt.includes('Girdi: =2+2'));
 });
+
+test('new history columns retain the owner CSV literal guard including hidden and fullwidth starts',()=>{
+ const t={...translation,sourceText:'\u200B=1+1',translatedText:'＝1+1',sourceLang:'=1+1',targetLang:''};
+ const c={...currency,currencySource:'\ttext',currencyType:'＠example'};
+ const csv=setup().run('csv',[t,c]).payload;
+ for(const term of ["'\u200B=1+1","'＝1+1","'=1+1","'\ttext","'＠example"])assert.ok(csv.includes(term),term);
+});
+test('saved legacy translation fallback and zero currency values remain distinguishable',()=>{
+ const t={...translation,translatedText:'',copyText:'legacy result'};
+ const c={...currency,amount:0,converted:0};
+ for(const format of ['csv','txt']){
+  const result=setup().run(format,[t,c]).payload;
+  for(const term of ['legacy result','0 USD','0 TRY'])assert.ok(result.includes(term),term);
+ }
+});
