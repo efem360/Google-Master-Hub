@@ -259,6 +259,15 @@ replace("  q = selectedOperators.map(op => op + phrase).join(' ');", "  const fi
 replace("  if(state.site.trim()) {\n    q+=' site:'+state.site.trim().replace(/^https?:\\/\\//,'').replace(/\\/+$/,'');\n  }","  const site=state.site.trim().replace(/^https?:\\/\\//i,'').replace(/\\/+$/,'').trim();\n  if(site) q+=' site:'+site;")
 # Explicit vertical tactics must not inherit the general Google result mode.
 replace("  if(state.mode) p.set('udm',state.mode);","  if(state.mode && !Object.hasOwn(extra,'tbm')) p.set('udm',state.mode);")
+# Never render or log previously cached rates after a refresh starts.
+currency_start=s.index("  const amount=currencyNumber(currencyAmount.value);",s.index("currencyAction.onclick=()=>"))
+currency_end=s.index("  loadCurrencyFeed(true);",currency_start)
+currency_log=s[currency_start:currency_end]
+currency_log="\n".join(("  "+line if line else "") for line in currency_log.rstrip().splitlines())+"\n"
+s=s[:currency_start]+s[currency_end:]
+replace("  const loadCurrencyFeed=force=>{", "  const logCurrencyConversion=()=>{\n    if(state.currencySource==='google')return;\n"+currency_log.replace("currencyNumber(currencyAmount.value)","currencyNumber(state.amount)")+"  };\n\n  const loadCurrencyFeed=force=>{")
+replace("    currencyLoading=true;\n    const requestNo=++currencyRequestNo;","    currencyFeed=null;\n    currencyLastLoaded=0;\n    currencyLoading=true;\n    const requestNo=++currencyRequestNo;")
+replace("          renderCurrencyResult();\n\n        }catch(error){\n          currencyLoading=false;","          renderCurrencyResult();\n          logCurrencyConversion();\n\n        }catch(error){\n          currencyFeed=null;\n          currencyLoading=false;")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)

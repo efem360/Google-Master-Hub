@@ -189,6 +189,17 @@ try {
  check('returning to supporting provider restores exact original conversion',await page.locator('#goai-from').inputValue()==='EUR'&&await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='4.000 TRY');
  check('cached pair selection and swapping make no extra provider request',await worker.evaluate(()=>__pairCalls)===1);
 
+ // A failed explicit refresh must invalidate the preceding controlled successful feed.
+ await worker.evaluate(()=>{globalThis.__refreshFailure=true;globalThis.fetch=async u=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');if(__refreshFailure)throw Error('controlled refresh failure');return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Fresh controlled rates',rows:{USD:{b:36,s:37,u:1},EUR:{b:41,s:42,u:1}}}},generated:'2027-01-01T00:00:00Z'})};};});
+ page.once('dialog',d=>d.accept());await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent==='Bağlantı hatası');
+ await page.locator('#goai-amount').fill('101');
+ check('failed refresh cannot reveal previous cached rates after input changes',await page.locator('#goai-currency-result [data-copy]').count()===0);
+ await worker.evaluate(()=>{globalThis.__refreshFailure=false;});
+ page.once('dialog',d=>d.accept());await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.querySelector('#goai-currency-result [data-copy]')?.getAttribute('data-copy')==='4.141 TRY');
+ check('successful retry shows only the new controlled rate',await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='4.141 TRY');
+
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
