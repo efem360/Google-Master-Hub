@@ -41,11 +41,25 @@ try {
  const q=page.locator('#goai-query'),mode=page.locator('#goai-search-mode');
  check('one visible shared search input and chosen Turkish placeholder',await q.count()===1&&await page.locator('#goai-panel-search').count()===0&&await q.getAttribute('placeholder')==='Panelde ara...');
  check('panel filtering is default when no query is restored',await mode.getAttribute('aria-pressed')==='true');
+ const verifyIme=async label=>{
+  const before=context.pages().length;
+  const events=await q.evaluate(el=>{
+   return [{isComposing:true,keyCode:13},{isComposing:false,keyCode:229}].map(value=>{
+    const event=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true,isComposing:value.isComposing});
+    Object.defineProperty(event,'keyCode',{value:value.keyCode});
+    el.dispatchEvent(event);
+    return {keyCode:event.keyCode,isComposing:event.isComposing,prevented:event.defaultPrevented};
+   });
+  });
+  await page.waitForTimeout(100);
+  check(label+' composing and legacy IME key are not consumed or submitted',events.length===2&&events[0].isComposing&&events[1].keyCode===229&&events.every(x=>!x.prevented)&&context.pages().length===before);
+ };
+ await q.fill('controlled composing text');await verifyIme('panel mode');
  await q.fill('kontrollü yerel filtre');const tabsBeforeFilter=context.pages().length;await q.press('Enter');
  check('typing and Enter in panel mode never navigate or alter Google query',context.pages().length===tabsBeforeFilter&&await page.locator('[data-remove-token="q"]').count()===0);
  await page.locator('#goai-clear').click();await mode.click();
  check('Google mode restores all controls and starts with empty stored query',await mode.getAttribute('aria-pressed')==='false'&&await q.inputValue()==='');
- await q.fill('controlled keyboard query');
+ await q.fill('controlled keyboard query');await verifyIme('Google mode');
  const [keyPopup]=await Promise.all([context.waitForEvent('page'),q.press('Enter')]);await keyPopup.waitForURL(u=>u.pathname==='/search');
  check('Google mode Enter opens the exact controlled search',new URL(keyPopup.url()).searchParams.get('q')==='controlled keyboard query');
  await keyPopup.close();await q.fill('controlled local test');

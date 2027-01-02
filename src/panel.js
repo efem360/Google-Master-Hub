@@ -3210,7 +3210,7 @@ input.addEventListener('input',()=>{
 });
 
 input.addEventListener('keydown',e=>{
-  if(e.key==='Enter' && !e.isComposing) {
+  if(e.key==='Enter' && !e.isComposing && e.keyCode!==229) {
     e.preventDefault();
     if(!panelFilterMode) submitSharedSearch();
   }
