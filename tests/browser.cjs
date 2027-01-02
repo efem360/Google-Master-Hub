@@ -55,6 +55,19 @@ try {
  await page.locator('#goai-after').fill('');
  await page.locator('#goai-before').fill('');
  await datesSummary.click();
+ // Alternative words combined with a field operator must stay Boolean in the generated URL.
+ const logicSummary=page.locator('details:has([data-logic="or"]) > summary');
+ await logicSummary.click();
+ await page.locator('[data-logic="or"]').click();
+ await q.fill('alpha beta');
+ const [orPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-search').click()]);
+ await orPopup.waitForURL(u=>u.pathname==='/search');
+ check('field operator preserves OR outside quoted alternatives',new URL(orPopup.url()).searchParams.get('q')==='(intitle:"alpha" OR intitle:"beta")');
+ await orPopup.close();
+ await page.locator('[data-logic="or"]').click();
+ await logicSummary.click();
+ await q.fill('controlled local test');
+
  await page.locator('[data-tab="tactics"]').click();
  check('discover/tactics tools render',(await page.locator('#goai-content').textContent()).length>100);
  await page.locator('[data-tab="translate"]').click();
