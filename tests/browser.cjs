@@ -99,6 +99,12 @@ try {
  await imagePopup.close();
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
+ // Search form-only drawers by label/metadata and restore other groups when cleared.
+ await page.locator('#goai-panel-search').fill('Çevrilecek metin');
+ check('panel search finds form-only translation drawer',await page.locator('details:has(#goai-translate-text)').isVisible());
+ check('panel search hides unrelated hotel drawer',!(await page.locator('details:has(#goai-hotel-search)').isVisible()));
+ await page.locator('#goai-panel-search').fill('');
+ check('clearing panel search restores hotel drawer',await page.locator('details:has(#goai-hotel-search)').isVisible());
  // Identical endpoints cannot navigate or be copied; distinct airport codes retain behavior.
  const flightSummary=page.locator('details:has(#goai-flight-search) > summary');
  await flightSummary.click();

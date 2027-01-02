@@ -532,19 +532,33 @@ const panelContent = $('#goai-content');
 
 function applyPanelSearch() {
   const term = (panelSearch.value || '').trim().toLocaleLowerCase('tr-TR');
+  // textContent is independent of the previous filter's hidden state.
+  const matches = el => !!el && [
+    el.textContent || '',
+    el.getAttribute('title') || '',
+    el.getAttribute('aria-label') || '',
+    el.getAttribute('placeholder') || ''
+  ].join(' ').toLocaleLowerCase('tr-TR').includes(term);
+  const drawers = [...panelContent.querySelectorAll('details.goai-drawer')];
+  const days = [...panelContent.querySelectorAll('.goai-day-drawer')];
+  const matchedSections = [...drawers,...days].filter(el=>matches(el.querySelector(':scope > summary')));
+  const insideMatchedSection = el=>matchedSections.some(section=>section.contains(el));
 
-  const matches = el =>
-    (el.innerText || el.textContent || '').toLocaleLowerCase('tr-TR').includes(term);
+  panelContent.querySelectorAll('.goai-choice,.goai-history').forEach(el => {
+    const grid=el.closest('.goai-grid');
+    const title=grid?.previousElementSibling;
+    const groupMatches=title?.classList.contains('goai-title') && matches(title);
+    el.hidden = !!term && !matches(el) && !insideMatchedSection(el) && !groupMatches;
+  });
 
-  panelContent.querySelectorAll('.goai-choice,.goai-history,.goai-day-drawer').forEach(el => {
-    el.hidden = !!term && !matches(el);
+  days.forEach(day => {
+    const visibleRows=[...day.querySelectorAll('.goai-history')].some(el=>!el.hidden);
+    day.hidden = !!term && !insideMatchedSection(day) && !visibleRows;
   });
 
   panelContent.querySelectorAll('.goai-grid').forEach(grid => {
     const choices = [...grid.querySelectorAll('.goai-choice')];
-    if(choices.length) {
-      grid.hidden = !!term && !choices.some(el => !el.hidden);
-    }
+    if(choices.length) grid.hidden = !!term && !choices.some(el => !el.hidden);
   });
 
   panelContent.querySelectorAll('.goai-title').forEach(title => {
@@ -554,10 +568,11 @@ function applyPanelSearch() {
     }
   });
 
-  panelContent.querySelectorAll('details.goai-drawer').forEach(drawer => {
-    const summary = drawer.querySelector(':scope > summary');
+  drawers.forEach(drawer => {
     const visibleItems = [...drawer.querySelectorAll('.goai-choice,.goai-history,.goai-day-drawer')].some(el => !el.hidden);
-    drawer.hidden = !!term && !(summary && matches(summary)) && !visibleItems;
+    const formMatches = [...drawer.querySelectorAll('input,textarea,select,button')].some(matches);
+    // Form-only drawers (hotel, translation, site filters) are searchable too.
+    drawer.hidden = !!term && !matches(drawer) && !formMatches && !visibleItems;
   });
 }
 
