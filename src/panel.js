@@ -1454,8 +1454,8 @@ function renderTranslate() {
       </div>
     </details>`;
 
-  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;save();};
-  $('#goai-target').onchange=e=>{state.targetLang=e.target.value;save();};
+  $('#goai-source').onchange=e=>{state.sourceLang=e.target.value;invalidateTranslation();save();};
+  $('#goai-target').onchange=e=>{state.targetLang=e.target.value;invalidateTranslation();save();};
 
   $('#goai-swap').onclick=e=>{
     e.preventDefault();
@@ -1464,6 +1464,7 @@ function renderTranslate() {
     [state.sourceLang,state.targetLang]=[state.targetLang,state.sourceLang];
     $('#goai-source').value=state.sourceLang;
     $('#goai-target').value=state.targetLang;
+    invalidateTranslation();
     save();
   };
 
@@ -1471,7 +1472,14 @@ function renderTranslate() {
   const translationStatus=$('#goai-translation-status');
   let textTranslationRun=0;
 
-  $('#goai-translate-text').oninput=e=>{state.translateText=e.target.value;save();};
+  function invalidateTranslation() {
+    textTranslationRun++;
+    translationResult.textContent='Çeviri burada görüntülenecek.';
+    translationResult.classList.add('empty');
+    translationStatus.textContent='Çeviri doğrudan panel içinde yapılır.';
+  }
+
+  $('#goai-translate-text').oninput=e=>{state.translateText=e.target.value;invalidateTranslation();save();};
 
   $('#goai-translate').onclick=async()=>{
     const text=(state.translateText||'').trim();
@@ -1482,21 +1490,24 @@ function renderTranslate() {
     }
     if(!confirm('Çevirmek istediğiniz metin Google Translate hizmetine gönderilir. Özel veya gizli veri göndermeyin. Devam edilsin mi?')) return;
     const myRun=++textTranslationRun;
+    const {sourceLang,targetLang}=state;
     translationStatus.textContent='Çevriliyor...';
-    translationResult.classList.remove('empty');
+    translationResult.textContent='';
+    translationResult.classList.add('empty');
     try {
-      const translated=await googleTranslateText(state.sourceLang,state.targetLang,text);
-      if(myRun!==textTranslationRun) return;
+      const translated=await googleTranslateText(sourceLang,targetLang,text);
+      if(myRun!==textTranslationRun || !translationResult.isConnected) return;
       translationResult.textContent=translated || '(Boş sonuç)';
+      if(translated) translationResult.classList.remove('empty');
       translationStatus.textContent='Çeviri tamamlandı.';
       log(
         '',
-        'Çeviri: '+state.sourceLang+' → '+state.targetLang,
+        'Çeviri: '+sourceLang+' → '+targetLang,
         {
           type:'translate',
           copyText:translated,
-          sourceLang:state.sourceLang,
-          targetLang:state.targetLang,
+          sourceLang,
+          targetLang,
           sourceText:text,
           translatedText:translated,
           icons:[{
@@ -1507,7 +1518,7 @@ function renderTranslate() {
       it:'🇮🇹',ru:'🇷🇺',ar:'🇸🇦',
       zh:'🇨🇳',ja:'🇯🇵',ko:'🇰🇷',
       th:'🇹🇭',vi:'🇻🇳',km:'🇰🇭'
-    }[String(state.sourceLang).toLowerCase()]||'🏳️'
+    }[String(sourceLang).toLowerCase()]||'🏳️'
   )+' › '+(
     {
       tr:'🇹🇷',en:'🇺🇸',us:'🇺🇸',
@@ -1515,14 +1526,14 @@ function renderTranslate() {
       it:'🇮🇹',ru:'🇷🇺',ar:'🇸🇦',
       zh:'🇨🇳',ja:'🇯🇵',ko:'🇰🇷',
       th:'🇹🇭',vi:'🇻🇳',km:'🇰🇭'
-    }[String(state.targetLang).toLowerCase()]||'🏳️'
+    }[String(targetLang).toLowerCase()]||'🏳️'
   ),
   label:'Dil çevirisi'
 }]
         }
       );
     } catch(err) {
-      if(myRun!==textTranslationRun) return;
+      if(myRun!==textTranslationRun || !translationResult.isConnected) return;
       translationResult.textContent='';
       translationResult.classList.add('empty');
       translationStatus.textContent='Çeviri alınamadı. Biraz sonra tekrar deneyin.';
@@ -1533,10 +1544,12 @@ function renderTranslate() {
   $('#goai-translation-copy').onclick=async()=>{
     const text=translationResult.textContent||'';
     if(!text || translationResult.classList.contains('empty')) return;
+    const copyRun=textTranslationRun;
     try {
       await navigator.clipboard.writeText(text);
-      translationStatus.textContent='Kopyalandı ✓';
+      if(copyRun===textTranslationRun && translationResult.isConnected) translationStatus.textContent='Kopyalandı ✓';
     } catch(_) {
+      if(copyRun!==textTranslationRun || !translationResult.isConnected) return;
       const temp=document.createElement('textarea');
       temp.value=text;temp.style.position='fixed';temp.style.opacity='0';
       document.body.appendChild(temp);temp.select();
