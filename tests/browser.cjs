@@ -53,6 +53,84 @@ try {
  await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='CONTROLLED TRANSLATION');
  check('consented native background translation works',await worker.evaluate(()=>__calls.length)===1);
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
+ // Two real native messaging requests with controlled deferred translation responses.
+ await worker.evaluate(()=>{globalThis.__staleStarted=false;globalThis.__staleBodyRead=false;globalThis.__latestCalls=0;globalThis.fetch=async(u)=>{if(!u.startsWith('https://translate.googleapis.com/translate_a/single?'))throw Error('unexpected request');const q=new URL(u).searchParams.get('q');if(q==='controlled obsolete text'){__staleStarted=true;return await new Promise(resolve=>{globalThis.__releaseStale=()=>resolve({status:200,text:async()=>{__staleBodyRead=true;return JSON.stringify([[['OBSOLETE RESULT']]])}});});}if(q==='controlled latest text'){__latestCalls++;return {status:200,text:async()=>JSON.stringify([[['LATEST RESULT']]])};}throw Error('unexpected text fixture');};});
+ await page.locator('#goai-translate-text').fill('controlled obsolete text');
+ page.once('dialog',d=>d.accept()); await page.locator('#goai-translate').click();
+ await worker.evaluate(async()=>{for(let i=0;i<100&&!__staleStarted;i++)await new Promise(r=>setTimeout(r,10));if(!__staleStarted)throw Error('deferred fixture request not reached');});
+ await page.locator('#goai-translate-text').fill('controlled latest text');
+ check('changing text immediately clears obsolete translation',await page.locator('#goai-translation-result').evaluate(el=>el.classList.contains('empty')));
+ page.once('dialog',d=>d.accept()); await page.locator('#goai-translate').click();
+ await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='LATEST RESULT');
+ await worker.evaluate(()=>__releaseStale());
+ await worker.evaluate(async()=>{for(let i=0;i<100&&!__staleBodyRead;i++)await new Promise(r=>setTimeout(r,10));if(!__staleBodyRead)throw Error('late body not consumed');});
+ check('late obsolete native response does not overwrite latest result',await page.evaluate(()=>new Promise(resolve=>{const el=document.getElementById('goai-translation-result');let valid=el.textContent==='LATEST RESULT';const observer=new MutationObserver(()=>{if(el.textContent!=='LATEST RESULT')valid=false;});observer.observe(el,{characterData:true,childList:true,subtree:true});setTimeout(()=>{observer.disconnect();resolve(valid&&el.textContent==='LATEST RESULT')},300);})));
+ check('native latest fixture used one controlled request',await worker.evaluate(()=>__latestCalls)===1);
+
+ // Local synthetic rate fixture: a fractional dot amount must stay fractional.
+ await worker.evaluate(()=>{globalThis.fetch=async(u)=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Fixture',rows:{USD:{b:35,s:36,u:1},EUR:{b:38,s:39,u:1}}}},generated:'2026-12-31T00:00:00Z'})};};});
+ await page.locator('#goai-currency-drawer summary').click();
+ await page.locator('#goai-amount').fill('0.125');
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.querySelector('#goai-currency-result [data-copy]'));
+ check('currency preserves fractional dot amount',await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='4,375 TRY');
+
+ // Reject malformed units from the controlled rate feed, then accept a legitimate multi-unit quote.
+ await worker.evaluate(()=>{globalThis.__validUnit=false;globalThis.fetch=async(u)=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Controlled rate',rows:{USD:{b:350,s:360,u:__validUnit?100:-1}}}},generated:'2027-01-01T00:00:00Z'})};};});
+ if(!(await page.locator('#goai-currency-drawer').evaluate(el=>el.open))) await page.locator('#goai-currency-drawer summary').click();
+ await page.locator('#goai-currency-source').selectOption('serbest');
+ await page.locator('#goai-from').selectOption('USD'); await page.locator('#goai-to').selectOption('TRY');
+ await page.locator('#goai-amount').fill('100');
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent==='Kur mevcut değil');
+ check('negative supplied rate unit is not rendered or copyable',await page.locator('#goai-currency-result [data-copy]').count()===0);
+ await worker.evaluate(()=>{globalThis.__validUnit=true;});
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.querySelector('#goai-currency-result [data-copy]')?.getAttribute('data-copy')==='350 TRY');
+ check('valid multi-unit quote remains correct',await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='350 TRY');
+
+ // A missing bank rate must not silently use a different source.
+ await worker.evaluate(()=>{globalThis.__bankAvailable=false;globalThis.__bankCalls=0;globalThis.fetch=async(u)=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');globalThis.__bankCalls++;const sources={serbest:{label:'Controlled Free Market',rows:{USD:{b:35,s:36,u:1}}}};if(__bankAvailable)sources.akbank={label:'Controlled Akbank',rows:{USD:{b:34,s:35,u:1}}};return {status:200,text:async()=>JSON.stringify({sources,generated:'2027-01-01T00:00:00Z'})};};});
+ if(!(await page.locator('#goai-currency-drawer').evaluate(el=>el.open))) await page.locator('#goai-currency-drawer summary').click();
+ await page.locator('#goai-currency-source').selectOption('serbest');
+ await page.locator('#goai-from').selectOption('USD'); await page.locator('#goai-to').selectOption('TRY');
+ await page.locator('#goai-amount').fill('100');
+ await page.locator('#goai-currency-source').selectOption('akbank');
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent==='Kur kaynağı mevcut değil');
+ check('missing selected provider used exactly one controlled request',await worker.evaluate(()=>__bankCalls)===1);
+ check('missing selected bank has no converted amount',await page.locator('#goai-currency-result [data-copy]').count()===0&&await page.locator('#goai-currency-source').inputValue()==='akbank');
+ await worker.evaluate(()=>{globalThis.__bankAvailable=true;});
+ page.once('dialog',d=>d.accept());
+ await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent.includes('Controlled Akbank'));
+ check('provider retry used exactly two controlled requests',await worker.evaluate(()=>__bankCalls)===2);
+ check('same bank selection recovers on a successful retry',await page.locator('#goai-currency-source').inputValue()==='akbank'&&await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='3.400 TRY');
+
+ // A provider may omit a selected currency without omitting the provider itself.
+ await worker.evaluate(()=>{globalThis.__pairCalls=0;globalThis.fetch=async u=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');globalThis.__pairCalls++;return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Controlled Free',rows:{USD:{b:35,s:36,u:1},EUR:{b:40,s:41,u:1}}},akbank:{label:'Controlled Bank',rows:{USD:{b:34,s:35,u:1}}}},generated:'2027-01-01T00:00:00Z'})};};});
+ if(!(await page.locator('#goai-currency-drawer').evaluate(el=>el.open))) await page.locator('#goai-currency-drawer summary').click();
+ await page.locator('#goai-currency-source').selectOption('serbest');
+ await page.locator('#goai-from').selectOption('USD'); await page.locator('#goai-to').selectOption('TRY');
+ await page.locator('#goai-amount').fill('100');
+ page.once('dialog',d=>d.accept());await page.locator('#goai-currency-action').click();
+ await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent.includes('Controlled Free'));
+ check('pair fixture has exactly one controlled feed request',await worker.evaluate(()=>__pairCalls)===1);
+ await page.locator('#goai-from').selectOption('EUR');await page.locator('#goai-to').selectOption('TRY');
+ check('supported original currency pair computes normally',await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='4.000 TRY');
+ await page.locator('#goai-currency-source').selectOption('akbank');
+ check('missing currency quotation retains original pair and no amount',await page.locator('#goai-from').inputValue()==='EUR'&&await page.locator('#goai-to').inputValue()==='TRY'&&await page.locator('#goai-currency-result [data-copy]').count()===0);
+ await page.locator('#goai-currency-swap').click();
+ check('unavailable pair can still swap without changing currency identity',await page.locator('#goai-from').inputValue()==='TRY'&&await page.locator('#goai-to').inputValue()==='EUR'&&await page.locator('#goai-currency-result [data-copy]').count()===0);
+ await page.locator('#goai-currency-swap').click();
+ await page.locator('#goai-currency-source').selectOption('serbest');
+ check('returning to supporting provider restores exact original conversion',await page.locator('#goai-from').inputValue()==='EUR'&&await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='4.000 TRY');
+ check('cached pair selection and swapping make no extra provider request',await worker.evaluate(()=>__pairCalls)===1);
+
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));

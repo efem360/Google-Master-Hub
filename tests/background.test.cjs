@@ -89,3 +89,44 @@ test('Firefox both grants preserve endpoint restrictions and private fetch optio
   assert.equal(o.cache,'no-store');
  }
 });
+
+// Exercise the real bridge and background together with synthetic text only.
+function bridgeFixture(){
+ const f=fixture();
+ const sandbox={chrome:{runtime:{sendMessage:f.call}}};
+ vm.createContext(sandbox);
+ vm.runInContext(fs.readFileSync('src/bridge.js','utf8')+'\nglobalThis.bridge=GMH;',sandbox);
+ return {...f,bridge:sandbox.bridge};
+}
+test('translation history budget preserves new entries and settings after reload',async()=>{
+ const f=bridgeFixture();
+ const old={q:'previous query',history:[]};
+ assert.equal((await f.bridge.saveState(old)).ok,true);
+ const text='a'.repeat(16000),translated='b'.repeat(16000);
+ const history=Array.from({length:30},(_,i)=>({type:'translate',label:'Translation '+i,sourceText:text,translatedText:translated,copyText:translated}));
+ const state={q:'current query',translateText:text,history};
+ assert.ok(JSON.stringify(state).length>1_000_000);
+ const saved=await f.bridge.saveState(state);
+ assert.equal(saved.ok,true);
+ const restored=(await f.bridge.initialize()).state;
+ assert.equal(restored.q,'current query');
+ assert.equal(restored.translateText,text);
+ assert.ok(restored.history.length>0&&restored.history.length<30);
+ assert.equal(restored.history[0].label,'Translation 0');
+ assert.equal(restored.history[0].translatedText,translated);
+ assert.equal(restored.history.length,state.history.length);
+ assert.ok(JSON.stringify(restored).length<=1_000_000);
+ assert.equal(f.requests.length,0);
+});
+test('small history is kept intact, in order, and tab-scoped',async()=>{
+ const f=bridgeFixture();
+ const history=[{label:'new',type:'search'},{label:'old',type:'translate',sourceText:'Türkçe'}];
+ const state={q:'test',history};
+ assert.equal((await f.bridge.saveState(state)).ok,true);
+ const restored=(await f.bridge.initialize()).state;
+ assert.equal(JSON.stringify(restored.history),JSON.stringify(history));
+ assert.equal(state.history,history);
+ assert.equal(Object.keys(f.local).length,0);
+ await f.listeners.remove(7);
+ assert.equal((await f.bridge.initialize()).state.q,undefined);
+});
