@@ -2496,7 +2496,7 @@ function renderTools() {
     const wasOpen=drawer.open;
     state.history.splice(+b.dataset.delete,1);
     save();
-    renderTools();
+    render();
     const newDrawer=$('#goai-history-drawer');
     newDrawer.open=wasOpen;
     scrollArea.scrollTop=savedScroll;
@@ -2576,7 +2576,7 @@ function renderTools() {
       );
 
       save();
-      renderTools();
+      render();
 
       $('#goai-history-drawer').open=wasOpen;
       scrollArea.scrollTop=savedScroll;

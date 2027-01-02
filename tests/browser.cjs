@@ -249,8 +249,30 @@ try {
  check('Google-origin storage untouched',await page.evaluate(()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')));
  // Wait for queued state bridge commits, then same tab reload restores state.
  await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'))return;await new Promise(r=>setTimeout(r,50))}throw Error('state not persisted')});
+ // Seed the already downloaded language dictionary for this controlled test session.
+ await worker.evaluate(async()=>{const p=(await chrome.storage.local.get('gmh.preferences'))['gmh.preferences']||{};await chrome.storage.local.set({'gmh.preferences':{...p,goai_ui_language:'en',goai_ui_pack_en:JSON.stringify({'E-posta gönder, al ve yönet.':'CONTROLLED EMAIL HELP'})}});});
  await page.reload();await launch.waitFor();await launch.click();
  check('native storage.session restores query on reload',await page.locator('#goai-query').inputValue()==='controlled local test');
+ await page.locator('[data-tab="tools"]').click();
+ const emailHelp=page.locator('[data-link="https://mail.google.com/"] small');
+ check('tools starts with cached localized label',await emailHelp.textContent()==='CONTROLLED EMAIL HELP');
+ await page.locator('#goai-history-drawer > summary').click();
+ // Many existing synthetic records are present on current main; do not assume only two.
+ const totalBefore=await page.locator('[data-delete]').count();
+ const days=page.locator('.goai-day-drawer');
+ let chosen=-1;
+ for(let i=0;i<await days.count();i++){if(await days.nth(i).locator('[data-delete]').count()>=2){chosen=i;break;}}
+ assert.ok(chosen>=0,'at least two controlled records on one day');
+ const dayValue=await days.nth(chosen).locator('[data-day-delete]').getAttribute('data-day-delete');
+ const dayCount=await days.nth(chosen).locator('[data-delete]').count();
+ await days.nth(chosen).locator('summary').first().click();
+ await days.nth(chosen).locator('[data-delete]').first().click();
+ check('individual history deletion preserves localized tools and open drawer',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await page.locator('#goai-history-drawer').evaluate(e=>e.open)&&await page.locator('[data-delete]').count()===totalBefore-1);
+ const targetDay=page.locator('.goai-day-drawer').filter({has:page.locator('[data-day-delete="'+dayValue+'"]')});
+ if(!await targetDay.evaluate(e=>e.open))await targetDay.locator('summary').first().click();
+ page.once('dialog',d=>d.accept());
+ await targetDay.locator('[data-day-delete]').click();
+ check('daily deletion preserves localized tools and unaffected history',await emailHelp.textContent()==='CONTROLLED EMAIL HELP'&&await page.locator('#goai-history-drawer').evaluate(e=>e.open)&&await page.locator('[data-delete]').count()===totalBefore-dayCount);
  await page.keyboard.press('Escape');
  check('Escape closes panel',!(await page.locator('#goai-panel').isVisible()));
  await page.keyboard.press('Control+Shift+o');
