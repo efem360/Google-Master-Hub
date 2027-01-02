@@ -6,12 +6,12 @@ const start=source.indexOf('  function exportHistory(');
 const end=source.indexOf('// Seçilen tarihin kayıtlarını CSV veya TXT olarak indir',start);
 assert.ok(start>=0&&end>start);
 function fixture(records,format='csv',heading='Test'){
-  const captures=[];
+  const captures=[],notices=[];
   const document={body:{appendChild(){}},createElement:()=>({click(){},remove(){}})};
-  const sandbox={Blob:class {constructor(parts,options){captures.push({text:parts.join(''),type:options.type});}},URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},document,alert(){},setTimeout:()=>0};
+  const sandbox={Blob:class {constructor(parts,options){captures.push({text:parts.join(''),type:options.type});}},URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},document,alert(){throw Error("Unexpected alert")},explain:(...args)=>notices.push(args),setTimeout:()=>0};
   vm.runInNewContext(source.slice(start,end)+'\n globalThis.exported=exportHistory;',sandbox);
   sandbox.exported(format,records,'fixture',heading);
-  return captures[0];
+  return captures[0]||{notices};
 }
 function parse(text){
   const rows=[];let row=[],cell='',quoted=false;
@@ -58,3 +58,5 @@ test('CSV retains UTF-8 BOM, semicolon header and CRLF rows',()=>{
   assert.equal(csv.type,'text/csv;charset=utf-8');
   assert.ok(csv.text.startsWith('\uFEFF"Test"\r\n\r\n"Tarih";"Saat";"Arama";"URL"\r\n'));
 });
+
+test('empty export provides inline guidance without modal or file',()=>{const f=fixture([]);assert.equal(f.text,undefined);assert.match(f.notices[0][0],/kayıt bulunamadı/);});

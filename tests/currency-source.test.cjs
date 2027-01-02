@@ -6,7 +6,7 @@ function fixture(initial='akbank'){
  const state={currencySource:initial,currencyType:'alis',amount:'100',from:'USD',to:'TRY'};
  const items=new Map(),requests=[],history=[],saved=[];
  function $(id){if(!items.has(id)){let txt='',html='';const el={value:id==='#goai-currency-source'?initial:id==='#goai-amount'?'100':'',querySelector:()=>null};Object.defineProperties(el,{textContent:{get:()=>txt,set:v=>{txt=String(v);html=''}},innerHTML:{get:()=>html,set:v=>{html=String(v);txt=''}}});items.set(id,el);}return items.get(id);}
- const ctx={state,$,collectingUiCatalog:false,GMH:{request:o=>requests.push(o)},esc:String,save:()=>saved.push(state.currencySource),confirm:()=>true,explain:()=>{},log:(...x)=>history.push(x),console:{error:()=>{}},navigator:{clipboard:{}}};
+ const ctx={state,$,collectingUiCatalog:false,GMH:{request:o=>requests.push(o)},esc:String,save:()=>saved.push(state.currencySource),confirm:()=>{throw Error("Unexpected routine modal")},explain:()=>{},log:(...x)=>history.push(x),console:{error:()=>{}},navigator:{clipboard:{}}};
  vm.createContext(ctx);vm.runInContext(panel.slice(start,end),ctx);
  const refresh=()=>$('#goai-currency-action').onclick(),source=v=>{const el=$('#goai-currency-source');el.value=v;el.onchange({target:el});};
  const receive=sources=>requests.at(-1).onload({status:200,responseText:JSON.stringify({sources,generated:'2027-01-01T00:00:00Z'})});

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const src=fs.readFileSync('src/panel.js','utf8');
 const start=src.indexOf('function applyPanelSearch() {');
-const end=src.indexOf("\npanelSearch.addEventListener",start);
+const end=src.indexOf("\nfunction updateGoogleQuery",start);
 assert.ok(start>0&&end>start);
 function fixture(){
  class E{

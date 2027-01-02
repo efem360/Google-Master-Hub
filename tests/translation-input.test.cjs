@@ -18,7 +18,7 @@ function fixture(){
   const status=elements['#goai-translation-status'];
   const state={sourceLang:'tr',targetLang:'en',translateText:'ilk metin'};
   const pending=[],records=[],copied=[];
-  const sandbox={state,$:s=>elements[s],save:()=>{},explain:()=>{},confirm:()=>true,
+  const sandbox={state,$:s=>elements[s],save:()=>{},explain:()=>{},confirm:()=>{throw Error("Unexpected routine modal")},
     navigator:{clipboard:{writeText:async str=>copied.push(str)}},console:{error:()=>{}},
     googleTranslateText:(source,target,text)=>new Promise((resolve,reject)=>pending.push({source,target,text,resolve,reject})),
     log:(url,label,meta)=>records.push({label,...meta})};

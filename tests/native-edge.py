@@ -71,7 +71,8 @@ try:
         check('panel hidden initially',not panel.is_visible())
         page.bring_to_front();launch.click();panel.wait_for(state='visible')
         check('panel opens with original style',panel.evaluate('(x)=>getComputedStyle(x).backgroundColor')=='rgb(16, 22, 38)')
-        query=page.locator('#goai-query');query.fill('controlled Edge fixture')
+        query=page.locator('#goai-query');check('one shared search input',query.count()==1 and page.locator('#goai-panel-search').count()==0)
+        page.locator('#goai-search-mode').click();query.fill('controlled Edge fixture')
         page.locator('#goai-content details').first.locator('summary').click()
         page.locator('[data-op="intitle:"]').click()
         check('advanced search operator preview',page.locator('[data-remove-token="operator:intitle:"]').count()==1)
@@ -82,11 +83,14 @@ try:
         page.locator('#goai-root [data-tab="translate"]').click()
         page.locator('#goai-content details').first.locator('summary').click()
         page.locator('#goai-translate-text').fill('non-private synthetic text')
-        # Deliberately reject the optional operation; monitor only this test worker.
+        # Control the optional operation; monitor only this test worker.
         worker.evaluate("() => { globalThis.__gmhFixtureCalls=0; globalThis.fetch=async()=>{globalThis.__gmhFixtureCalls++;throw Error('controlled network rejected')}; }")
-        page.once('dialog',lambda d:d.dismiss())
+        check('no provider request before explicit action',worker.evaluate('()=>globalThis.__gmhFixtureCalls')==0)
+        dialogs=[]
+        page.on('dialog',lambda d:(dialogs.append(d.type),d.dismiss()))
         page.locator('#goai-translate').click()
-        check('optional translation denied produces no network call',worker.evaluate('()=>globalThis.__gmhFixtureCalls')==0)
+        page.wait_for_function("()=>document.getElementById('goai-translation-status').textContent.includes('Çeviri alınamadı')")
+        check('explicit request has clean inline error and no dialog',worker.evaluate('()=>globalThis.__gmhFixtureCalls')==1 and not dialogs)
         check('Google-origin storage untouched',page.evaluate("()=>!localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')"))
         worker.evaluate("async()=>{for(let i=0;i<30;i++){const state=await chrome.storage.session.get(null);if(Object.values(state).some(x=>x?.q==='controlled Edge fixture'))return;await new Promise(r=>setTimeout(r,50));}throw Error('state not persisted')}")
         page.reload();launch.wait_for();launch.click();panel.wait_for(state='visible')

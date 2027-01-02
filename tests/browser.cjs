@@ -19,7 +19,7 @@ try {
  check('actual Chromium MV3 worker',worker.url().startsWith('chrome-extension://'));
  const summaries=JSON.parse(fs.readFileSync(path.join(root,'docs/metadata-short-descriptions.json'),'utf8'));
  check('native localized product metadata matches approved summary',await worker.evaluate(allowed=>chrome.i18n.getMessage('extensionName')==='Google Master Hub'&&allowed.includes(chrome.i18n.getMessage('extensionDescription')),Object.values(summaries)));
- const page=context.pages()[0];const errs=[];page.on('pageerror',e=>errs.push(e.message));
+ const page=context.pages()[0];const errs=[],routineDialogs=[];let expectDestructive=false;page.on('pageerror',e=>errs.push(e.message));page.on('dialog',d=>{if(!expectDestructive){routineDialogs.push(d.type());d.dismiss();}});
  await page.goto('https://www.google.com/');
  const launch=page.locator('#goai-launch');await launch.waitFor({timeout:15000});
  check('native launcher injects once',await launch.count()===1);
@@ -28,12 +28,27 @@ try {
  check('existing visual panel opens',await page.locator('#goai-panel').isVisible());
  const color=await page.locator('#goai-panel').evaluate(x=>getComputedStyle(x).backgroundColor);
  check('original background style applied',color==='rgb(16, 22, 38)');
+ await worker.evaluate(()=>{globalThis.__uiSelectionCalls=0;globalThis.fetch=async()=>{__uiSelectionCalls++;throw Error('unexpected background request')};});
+ await page.locator('#goai-ui-language').selectOption('en');
+ check('language disclosure appears before explicit Apply, no fetch on selection',await page.locator('#goai-ui-disclosure').isVisible()&&await worker.evaluate(()=>__uiSelectionCalls)===0);
+ await page.locator('#goai-ui-language').selectOption('tr');
+ check('Turkish language selection needs no external disclosure',!(await page.locator('#goai-ui-disclosure').isVisible()));
  for(const tab of ['search','tactics','translate','tools']){
  await page.locator('#goai-root [data-tab="'+tab+'"]').click();
  await page.screenshot({path:path.join(root,'native-evidence','chromium-'+tab+'-1280x800.png')});
  }
  await page.locator('#goai-root [data-tab="search"]').click();
- const q=page.locator('#goai-query');await q.fill('controlled local test');
+ const q=page.locator('#goai-query'),mode=page.locator('#goai-search-mode');
+ check('one visible shared search input and chosen Turkish placeholder',await q.count()===1&&await page.locator('#goai-panel-search').count()===0&&await q.getAttribute('placeholder')==='Panelde ara...');
+ check('panel filtering is default when no query is restored',await mode.getAttribute('aria-pressed')==='true');
+ await q.fill('kontrollü yerel filtre');const tabsBeforeFilter=context.pages().length;await q.press('Enter');
+ check('typing and Enter in panel mode never navigate or alter Google query',context.pages().length===tabsBeforeFilter&&await page.locator('[data-remove-token="q"]').count()===0);
+ await page.locator('#goai-clear').click();await mode.click();
+ check('Google mode restores all controls and starts with empty stored query',await mode.getAttribute('aria-pressed')==='false'&&await q.inputValue()==='');
+ await q.fill('controlled keyboard query');
+ const [keyPopup]=await Promise.all([context.waitForEvent('page'),q.press('Enter')]);await keyPopup.waitForURL(u=>u.pathname==='/search');
+ check('Google mode Enter opens the exact controlled search',new URL(keyPopup.url()).searchParams.get('q')==='controlled keyboard query');
+ await keyPopup.close();await q.fill('controlled local test');
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('[data-op="intitle:"]').click();
  check('operator updates preview', await page.locator('[data-remove-token="operator:intitle:"]').count()===1);
@@ -100,11 +115,21 @@ try {
  await page.locator('[data-tab="translate"]').click();
  check('translation and travel render',await page.locator('#goai-translate').count()===1&&await page.locator('#goai-hotel-search').count()===1);
  // Search form-only drawers by label/metadata and restore other groups when cleared.
- await page.locator('#goai-panel-search').fill('Çevrilecek metin');
- check('panel search finds form-only translation drawer',await page.locator('details:has(#goai-translate-text)').isVisible());
- check('panel search hides unrelated hotel drawer',!(await page.locator('details:has(#goai-hotel-search)').isVisible()));
- await page.locator('#goai-panel-search').fill('');
- check('clearing panel search restores hotel drawer',await page.locator('details:has(#goai-hotel-search)').isVisible());
+ await mode.click();
+ await q.fill('Çevrilecek metin');
+ check('shared panel search finds form-only translation drawer',await page.locator('details:has(#goai-translate-text)').isVisible());
+ check('shared panel search hides unrelated hotel drawer',!(await page.locator('details:has(#goai-hotel-search)').isVisible()));
+ await page.locator('#goai-clear').click();
+ check('clearing shared panel search restores hotel drawer',await page.locator('details:has(#goai-hotel-search)').isVisible());
+ await mode.click();
+ check('switching back restores independent Google query',await q.inputValue()==='controlled local test');
+ await mode.click();await q.fill('controlled explicit shared search');
+ const [sharedPopup]=await Promise.all([context.waitForEvent('page'),page.locator('#goai-search').click()]);
+ await sharedPopup.waitForURL(u=>u.pathname==='/search');
+ check('explicit Google action promotes current shared text',new URL(sharedPopup.url()).searchParams.get('q').includes('controlled explicit shared search'));
+ await sharedPopup.close();
+ check('explicit Google action restores all tools and exits panel filter',await mode.getAttribute('aria-pressed')==='false'&&await page.locator('details:has(#goai-hotel-search)').isVisible());
+ await q.fill('controlled local test');
  // Identical endpoints cannot navigate or be copied; distinct airport codes retain behavior.
  const flightSummary=page.locator('details:has(#goai-flight-search) > summary');
  await flightSummary.click();
@@ -140,29 +165,26 @@ try {
  await worker.evaluate(()=>{globalThis.__calls=[];globalThis.fetch=async (u,opts)=>{__calls.push({u,credentials:opts.credentials,redirect:opts.redirect});return {status:200,text:async()=>JSON.stringify([[['CONTROLLED TRANSLATION']]])};};});
  await page.locator('#goai-content details').first().locator('summary').click();
  await page.locator('#goai-translate-text').fill('non-private synthetic text');
- page.once('dialog',d=>d.dismiss());
- await page.locator('#goai-translate').click();
- check('translation rejection produces no fetch',await worker.evaluate(()=>__calls.length)===0);
- page.once('dialog',d=>d.accept());
+ check('typing translation text makes no provider request',await worker.evaluate(()=>__calls.length)===0);
+ check('translation disclosure visible before explicit action',await page.locator('#goai-translate-disclosure').isVisible());
  await page.locator('#goai-translate').click();
  await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='CONTROLLED TRANSLATION');
- check('consented native background translation works',await worker.evaluate(()=>__calls.length)===1);
+ check('explicit native background translation works without a popup',await worker.evaluate(()=>__calls.length)===1);
  check('network no cookies or redirects',await worker.evaluate(()=>__calls[0].credentials==='omit'&&__calls[0].redirect==='error'));
  // Whitespace-only responses are rejected before the actual UI can render them.
  await worker.evaluate(()=>{globalThis.fetch=async u=>{if(!u.startsWith('https://translate.googleapis.com/translate_a/single?'))throw Error('unexpected request');return {status:200,text:async()=>JSON.stringify([[['   ']]])};};});
  await page.locator('#goai-translate-text').fill('controlled blank response');
- page.once('dialog',d=>d.accept());
  await page.locator('#goai-translate').click();
  await page.waitForFunction(()=>document.getElementById('goai-translation-status').textContent.includes('Çeviri alınamadı'));
  check('blank service response is rejected and result remains empty',await page.locator('#goai-translation-result.empty').count()===1&&!(await page.locator('#goai-translation-result').textContent()).trim());
  // Two real native messaging requests with controlled deferred translation responses.
  await worker.evaluate(()=>{globalThis.__staleStarted=false;globalThis.__staleBodyRead=false;globalThis.__latestCalls=0;globalThis.fetch=async(u)=>{if(!u.startsWith('https://translate.googleapis.com/translate_a/single?'))throw Error('unexpected request');const q=new URL(u).searchParams.get('q');if(q==='controlled obsolete text'){__staleStarted=true;return await new Promise(resolve=>{globalThis.__releaseStale=()=>resolve({status:200,text:async()=>{__staleBodyRead=true;return JSON.stringify([[['OBSOLETE RESULT']]])}});});}if(q==='controlled latest text'){__latestCalls++;return {status:200,text:async()=>JSON.stringify([[['LATEST RESULT']]])};}throw Error('unexpected text fixture');};});
  await page.locator('#goai-translate-text').fill('controlled obsolete text');
- page.once('dialog',d=>d.accept()); await page.locator('#goai-translate').click();
+ await page.locator('#goai-translate').click();
  await worker.evaluate(async()=>{for(let i=0;i<100&&!__staleStarted;i++)await new Promise(r=>setTimeout(r,10));if(!__staleStarted)throw Error('deferred fixture request not reached');});
  await page.locator('#goai-translate-text').fill('controlled latest text');
  check('changing text immediately clears obsolete translation',await page.locator('#goai-translation-result').evaluate(el=>el.classList.contains('empty')));
- page.once('dialog',d=>d.accept()); await page.locator('#goai-translate').click();
+ await page.locator('#goai-translate').click();
  await page.waitForFunction(()=>document.getElementById('goai-translation-result').textContent==='LATEST RESULT');
  await worker.evaluate(()=>__releaseStale());
  await worker.evaluate(async()=>{for(let i=0;i<100&&!__staleBodyRead;i++)await new Promise(r=>setTimeout(r,10));if(!__staleBodyRead)throw Error('late body not consumed');});
@@ -173,7 +195,7 @@ try {
  await worker.evaluate(()=>{globalThis.fetch=async(u)=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Fixture',rows:{USD:{b:35,s:36,u:1},EUR:{b:38,s:39,u:1}}}},generated:'2026-12-31T00:00:00Z'})};};});
  await page.locator('#goai-currency-drawer summary').click();
  await page.locator('#goai-amount').fill('0.125');
- page.once('dialog',d=>d.accept());
+ check('currency disclosure visible before explicit refresh',await page.locator('#goai-currency-disclosure').isVisible());
  await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.querySelector('#goai-currency-result [data-copy]'));
  check('currency preserves fractional dot amount',await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='4,375 TRY');
@@ -184,12 +206,10 @@ try {
  await page.locator('#goai-currency-source').selectOption('serbest');
  await page.locator('#goai-from').selectOption('USD'); await page.locator('#goai-to').selectOption('TRY');
  await page.locator('#goai-amount').fill('100');
- page.once('dialog',d=>d.accept());
  await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent==='Kur mevcut değil');
  check('negative supplied rate unit is not rendered or copyable',await page.locator('#goai-currency-result [data-copy]').count()===0);
  await worker.evaluate(()=>{globalThis.__validUnit=true;});
- page.once('dialog',d=>d.accept());
  await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.querySelector('#goai-currency-result [data-copy]')?.getAttribute('data-copy')==='350 TRY');
  check('valid multi-unit quote remains correct',await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='350 TRY');
@@ -201,13 +221,11 @@ try {
  await page.locator('#goai-from').selectOption('USD'); await page.locator('#goai-to').selectOption('TRY');
  await page.locator('#goai-amount').fill('100');
  await page.locator('#goai-currency-source').selectOption('akbank');
- page.once('dialog',d=>d.accept());
  await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent==='Kur kaynağı mevcut değil');
  check('missing selected provider used exactly one controlled request',await worker.evaluate(()=>__bankCalls)===1);
  check('missing selected bank has no converted amount',await page.locator('#goai-currency-result [data-copy]').count()===0&&await page.locator('#goai-currency-source').inputValue()==='akbank');
  await worker.evaluate(()=>{globalThis.__bankAvailable=true;});
- page.once('dialog',d=>d.accept());
  await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent.includes('Controlled Akbank'));
  check('provider retry used exactly two controlled requests',await worker.evaluate(()=>__bankCalls)===2);
@@ -219,7 +237,7 @@ try {
  await page.locator('#goai-currency-source').selectOption('serbest');
  await page.locator('#goai-from').selectOption('USD'); await page.locator('#goai-to').selectOption('TRY');
  await page.locator('#goai-amount').fill('100');
- page.once('dialog',d=>d.accept());await page.locator('#goai-currency-action').click();
+ await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent.includes('Controlled Free'));
  check('pair fixture has exactly one controlled feed request',await worker.evaluate(()=>__pairCalls)===1);
  await page.locator('#goai-from').selectOption('EUR');await page.locator('#goai-to').selectOption('TRY');
@@ -235,26 +253,36 @@ try {
 
  // A failed explicit refresh must invalidate the preceding controlled successful feed.
  await worker.evaluate(()=>{globalThis.__refreshFailure=true;globalThis.fetch=async u=>{if(!u.startsWith('https://www.piyasadoviz.com/'))throw Error('unexpected request');if(__refreshFailure)throw Error('controlled refresh failure');return {status:200,text:async()=>JSON.stringify({sources:{serbest:{label:'Fresh controlled rates',rows:{USD:{b:36,s:37,u:1},EUR:{b:41,s:42,u:1}}}},generated:'2027-01-01T00:00:00Z'})};};});
- page.once('dialog',d=>d.accept());await page.locator('#goai-currency-action').click();
+ await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.getElementById('goai-currency-status').textContent==='Bağlantı hatası');
  await page.locator('#goai-amount').fill('101');
  check('failed refresh cannot reveal previous cached rates after input changes',await page.locator('#goai-currency-result [data-copy]').count()===0);
  await worker.evaluate(()=>{globalThis.__refreshFailure=false;});
- page.once('dialog',d=>d.accept());await page.locator('#goai-currency-action').click();
+ await page.locator('#goai-currency-action').click();
  await page.waitForFunction(()=>document.querySelector('#goai-currency-result [data-copy]')?.getAttribute('data-copy')==='4.141 TRY');
  check('successful retry shows only the new controlled rate',await page.locator('#goai-currency-result [data-copy]').getAttribute('data-copy')==='4.141 TRY');
 
+ await worker.evaluate(()=>{globalThis.__ipCalls=0;globalThis.fetch=async u=>{if(new URL(u).hostname!=='api.ipify.org')throw Error('unexpected IP fixture');__ipCalls++;return {status:200,text:async()=>JSON.stringify({ip:'192.0.2.42'})};};});
+ await page.locator('[data-tab="search"]').click();
+ check('system information does not send IP request automatically',await worker.evaluate(()=>__ipCalls)===0);
+ check('IP disclosure visible before explicit IP action',await page.locator('#goai-ip-disclosure').isVisible());
+ await page.locator('#goai-ip-check').click();
+ await page.waitForFunction(()=>document.getElementById('goai-ip').textContent==='192.0.2.42');
+ check('explicit IP lookup has one controlled request',await worker.evaluate(()=>__ipCalls)===1);
+ check('translation currency and IP actions show no routine dialog',routineDialogs.length===0);
  await page.locator('[data-tab="tools"]').click();
  check('tools/history render',(await page.locator('#goai-content').textContent()).length>100);
  // Global clear requires confirmation, updates the rendered count, persists only tab history.
  await page.locator('#goai-history-drawer > summary').click();
  const historySummary=page.locator('#goai-history-drawer > summary');
  check('controlled operations appear in history',/\([1-9]\d*\)/.test(await historySummary.textContent()));
+ expectDestructive=true;
  page.once('dialog',d=>d.dismiss());
  await page.locator('#goai-clear-history').click();
  check('declining global clear retains records',/\([1-9]\d*\)/.test(await historySummary.textContent()));
  page.once('dialog',d=>d.accept());
  await page.locator('#goai-clear-history').click();
+ expectDestructive=false;
  check('confirmed global clear removes all displayed history',(await historySummary.textContent()).includes('(0)'));
  await worker.evaluate(async()=>{for(let i=0;i<20;i++){const data=await chrome.storage.session.get(null);if(Object.values(data).some(x=>x?.q==='controlled local test'&&Array.isArray(x.history)&&x.history.length===0))return;await new Promise(r=>setTimeout(r,50))}throw Error('cleared history not persisted');});
 
@@ -274,6 +302,7 @@ try {
  const mobile=await context.newPage();await mobile.setViewportSize({width:350,height:720});await mobile.goto('https://www.google.com.tr/');await mobile.locator('#goai-launch').click();
  const box=await mobile.locator('#goai-panel').boundingBox();
  check('mobile panel fits width',box.x>=0&&box.x+box.width<=350);
+ check('mobile has one visible shared input and all controls fit',await mobile.locator('#goai-query').isVisible()&&await mobile.locator('#goai-panel-search').count()===0&&await mobile.locator('.goai-inputrow').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  await mobile.setViewportSize({width:612,height:408});
  await mobile.screenshot({path:path.join(root,'native-evidence','chromium-search-612x408.png')});
  await mobile.close();

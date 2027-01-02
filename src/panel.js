@@ -447,14 +447,14 @@ root.innerHTML = `
   <header id="goai-head">
     <div class="goai-brand"><strong>✦ efem360 ASSISTANT</strong><small id="goai-dynamic-slogan">Her pikselinde alın teri var.</small></div>
     <select class="goai-input" id="goai-ui-language" aria-label="Panel dili" title="Panel dili">${languages.filter(l=>l[0]!=='auto').map(l=>`<option value="${l[0]}" ${state.uiLanguage===l[0]?'selected':''}>${esc(l[1])}</option>`).join('')}</select>
-    <button type="button" class="goai-btn search" id="goai-ui-apply" title="Seçilen panel dilini indir ve uygula">Uygula</button>
+    <button type="button" class="goai-btn search" id="goai-ui-apply" title="Seçilen panel dilini indir ve uygula" aria-describedby="goai-ui-disclosure">Uygula</button>
     <div class="goai-head-actions"><button class="goai-icon" id="goai-min">−</button> <button class="goai-icon" id="goai-close">×</button></div>
   </header>
+  <div class="goai-inline-note" id="goai-ui-disclosure" hidden>Google Translate hizmetine yalnızca sabit arayüz metinleri gönderilir.</div>
 
   <div id="goai-explain">
   <div class="goai-explain-head">
     <small>✦ ASİSTAN AÇIKLAMASI</small>
-    <input id="goai-panel-search" class="goai-input" type="search" placeholder="⌕ Panelde ara..." autocomplete="off">
   </div>
   <div id="goai-explain-body">
     <strong>Nasıl yardımcı olabilirim?</strong>
@@ -465,7 +465,8 @@ root.innerHTML = `
 
   <div id="goai-scroll">
     <div class="goai-inputrow">
-      <input id="goai-query" class="goai-input goai-query" placeholder="Ne aramak istiyorsun?">
+      <button type="button" class="goai-btn" id="goai-search-mode" aria-label="Panelde ara..." title="Panelde ara..." aria-pressed="true">≡</button>
+      <input id="goai-query" class="goai-input goai-query" type="search" placeholder="Panelde ara..." aria-label="Panelde ara..." autocomplete="off">
       <button class="goai-btn search" id="goai-search" title="Google'da ara" aria-label="Google'da ara">⌕</button>
       <button class="goai-btn copy" id="goai-copy" title="Aramayı kopyala" aria-label="Kopyala">📋</button>
       <button class="goai-btn clear" id="goai-clear" title="Arama alanını temizle" aria-label="Temizle">×</button>
@@ -520,14 +521,11 @@ setInterval(() => {
 
 const panel = $('#goai-panel');
 const input = $('#goai-query');
-    input.addEventListener('input',()=>{
-  state.q=input.value;
-  explainSearchSelection('Arama metni güncellendi');
-  refreshPreview();
-  save();
-});
+
 const scrollArea = $('#goai-scroll');
-    const panelSearch = $('#goai-panel-search');
+const panelSearch={value:''};
+let panelFilterMode=!String(state.q||'').trim();
+let panelFilterText='';
 const panelContent = $('#goai-content');
 
 function applyPanelSearch() {
@@ -576,7 +574,36 @@ function applyPanelSearch() {
   });
 }
 
-panelSearch.addEventListener('input',applyPanelSearch);
+function updateGoogleQuery(value,announce=false) {
+  state.q=value;
+  if(announce) explainSearchSelection('Arama metni güncellendi');
+  refreshPreview();
+  save();
+}
+
+function setSharedSearchMode(filterMode,promote=false) {
+  if(panelFilterMode!==filterMode) {
+    if(panelFilterMode) {
+      panelFilterText=input.value;
+      if(promote) updateGoogleQuery(input.value);
+    }
+    panelFilterMode=filterMode;
+    input.value=filterMode?panelFilterText:state.q;
+  }
+  panelSearch.value=filterMode?input.value:'';
+  $('#goai-search-mode').setAttribute('aria-pressed',String(filterMode));
+  applyPanelSearch();
+}
+
+function submitSharedSearch() {
+  if(panelFilterMode) setSharedSearchMode(false,true);
+  runSearch();
+}
+
+$('#goai-search-mode').onclick=()=>{
+  setSharedSearchMode(!panelFilterMode);
+  input.focus();
+};
 
 const panelSearchObserver = new MutationObserver(() => {
   if(panelSearch.value.trim()) applyPanelSearch();
@@ -939,7 +966,7 @@ state.logic.forEach(logic=>{
   $$('[data-remove-token]').forEach(btn=>{
     btn.onclick=()=>{
       const key=btn.dataset.removeToken;
-      if(key==='q') { state.q=''; input.value=''; }
+      if(key==='q') { state.q=''; if(!panelFilterMode) input.value=''; }
       else if(key.startsWith('operator:')) {
   state.operator=state.operator.filter(x=>x!==key.slice(9));
 }
@@ -1083,7 +1110,7 @@ function renderSearch() {
     <div class="goai-card">
       <div class="goai-title">💻 Sistem Bilgileri</div>
       <div class="goai-system">
-        <div><small>Genel IP</small><b id="goai-ip">İsteğe bağlı</b><button type="button" class="goai-btn" id="goai-ip-check" title="Dış IP sorgusu">IP adresini göster</button></div>
+        <div><small>Genel IP</small><b id="goai-ip" role="status" aria-live="polite">İsteğe bağlı</b><button type="button" class="goai-btn" id="goai-ip-check" title="Dış IP sorgusu" aria-describedby="goai-ip-disclosure">IP adresini göster</button><small id="goai-ip-disclosure">ipify.org veya ipwho.is genel IP adresinizi görür.</small></div>
         <div><small>Tarayıcı</small><b id="goai-browser">—</b></div>
         <div><small>İşletim sistemi</small><b id="goai-platform">—</b></div>
         <div><small>Ekran</small><b id="goai-screen">—</b></div>
@@ -1316,11 +1343,12 @@ function renderTranslate() {
         <label class="goai-muted" style="display:block;margin-top:9px">Çevrilecek metin
           <textarea class="goai-input" id="goai-translate-text" rows="4" placeholder="Çevirmek istediğin metni buraya yaz..." style="width:100%;min-height:92px;resize:vertical;margin-top:5px">${esc(state.translateText||'')}</textarea>
         </label>
-        <button class="goai-btn search goai-action" id="goai-translate" style="width:100%;margin-top:8px">🌐 Şimdi çevir</button>
+        <div class="goai-inline-note" id="goai-translate-disclosure">Metin Google Translate hizmetine gönderilir; özel veya gizli veri göndermeyin.</div>
+        <button class="goai-btn search goai-action" id="goai-translate" aria-describedby="goai-translate-disclosure" style="width:100%;margin-top:8px">🌐 Şimdi çevir</button>
         <div class="goai-title goai-section-gap">Çeviri sonucu</div>
         <div id="goai-translation-result" class="goai-translation-result empty">Çeviri burada görüntülenecek.</div>
         <button type="button" class="goai-btn copy goai-action" id="goai-translation-copy">📋 Sonucu kopyala</button>
-        <div class="goai-inline-note" id="goai-translation-status">Çeviri doğrudan panel içinde yapılır.</div>
+        <div class="goai-inline-note" id="goai-translation-status" role="status" aria-live="polite">Çeviri doğrudan panel içinde yapılır.</div>
       </div>
     </details>
 
@@ -1386,12 +1414,13 @@ function renderTranslate() {
 
   <div style="margin-top:7px;padding-top:8px;border-top:1px solid rgba(140,165,210,.13)">
     <button type="button" class="goai-btn search"
-      id="goai-currency-action"
+      id="goai-currency-action" aria-describedby="goai-currency-disclosure"
       style="width:100%;margin:0;min-height:35px">
       Kuru yenile
     </button>
 
-    <div id="goai-currency-status"
+    <div class="goai-inline-note" id="goai-currency-disclosure">Genel kur verisi piyasadoviz.com hizmetinden alınır; tutar ve geçmiş gönderilmez.</div>
+    <div id="goai-currency-status" role="status" aria-live="polite"
       class="goai-inline-note"
       style="margin:6px 0 0;text-align:center;font-size:9px;line-height:1.4;overflow-wrap:anywhere">
       Veri bekleniyor
@@ -1522,7 +1551,6 @@ function renderTranslate() {
       $('#goai-translate-text').focus();
       return;
     }
-    if(!confirm('Çevirmek istediğiniz metin Google Translate hizmetine gönderilir. Özel veya gizli veri göndermeyin. Devam edilsin mi?')) return;
     const myRun=++textTranslationRun;
     const {sourceLang,targetLang}=state;
     translationStatus.textContent='Çevriliyor...';
@@ -1963,7 +1991,6 @@ openUrl(googleUrl(q),'Döviz dönüşümü',{
     return;
   }
 
-  if(!confirm('Kuru yenilemek için piyasadoviz.com hizmetinden genel kur verisi istenir. Tutarınız ve geçmişiniz gönderilmez. Devam edilsin mi?')) return;
   explain(
     'Döviz kuru bilgisi',
     'Banka kurları güncel verilerden çekilir, Google seçeneği doğrudan siteyi açar. Kurlar kaynak güncellendikçe yenilenir; lütfen son güncelleme tarihini kontrol ederek işlem yapınız.'
@@ -2552,7 +2579,7 @@ function renderTools() {
       },1200);
 
     } catch(error) {
-      alert('Bağlantı kopyalanamadı. Tarayıcı izinlerini kontrol edin.');
+      explain('Kopyalama yapılamadı','Tarayıcı panoya erişim izni vermedi.');
     }
   });
 
@@ -2586,7 +2613,7 @@ function renderTools() {
 // Genel ve günlük geçmişi CSV veya TXT olarak dışa aktar
   function exportHistory(format, records, filename, heading) {
     if(!records.length) {
-      alert('Dışa aktarılacak kayıt bulunamadı.');
+      explain('Dışa aktarılacak kayıt bulunamadı.','Önce bir işlem yaparak geçmiş kaydı oluşturun.');
       return;
     }
 
@@ -2891,7 +2918,7 @@ function collectPanelStrings() {
       'Uygula','Dil paketi indirilemedi',
       'Çeviri servisi yanıt vermedi veya paket kaydedilemedi. Tekrar deneyebilirsin.',
       'Dil uygulandı','Panelin sabit dili Türkçe olarak ayarlandı.',
-      'Kopyalama yapılamadı','Tüm geçmiş kayıtları silinsin mi?'
+      'Kopyalama yapılamadı','Tüm geçmiş kayıtları silinsin mi?','Dışa aktarılacak kayıt bulunamadı.','Önce bir işlem yaparak geçmiş kaydı oluşturun.'
     ].forEach(value=>strings.add(value));
 
   } finally {
@@ -3035,7 +3062,6 @@ async function applySelectedUiLanguage() {
 
   if(!languages.some(l=>l[0]===nextLanguage && l[0]!=='auto')) return;
 
-  if(nextLanguage!=='tr' && !confirm('Dil paketini oluşturmak için yalnızca sabit arayüz metinleri Google Translate hizmetine gönderilir. Devam edilsin mi?')) return;
   uiApplyInProgress=true;
   const generation=++uiApplyGeneration;
   const previousLanguage=state.uiLanguage||'tr';
@@ -3083,7 +3109,7 @@ async function applySelectedUiLanguage() {
 
     console.error('GOAI UI language package error:',error);
 
-    if(select) select.value=previousLanguage;
+    if(select){select.value=previousLanguage;select.onchange?.();}
 
   } finally {
     uiApplyInProgress=false;
@@ -3145,7 +3171,6 @@ function loadSystemInfo(requestPublicIp=false) {
   }
 
   if(!requestPublicIp) return;
-  if(!confirm('Genel IP adresinizi göstermek için ipify.org veya ipwho.is hizmetine bağlantı kurulur. Devam edilsin mi?')) return;
   ip.textContent='Kontrol ediliyor…';
   systemInfoPromise=(async()=>{
   const services=[
@@ -3173,27 +3198,38 @@ systemInfoPromise.then(result=>{
 });
 }
 
-input.value=state.q;
+input.value=panelFilterMode?panelFilterText:state.q;
+$('#goai-search-mode').setAttribute('aria-pressed',String(panelFilterMode));
 
 input.addEventListener('input',()=>{
-  state.q=input.value;
-  refreshPreview();
+  if(panelFilterMode) {
+    panelFilterText=input.value;
+    panelSearch.value=panelFilterText;
+    applyPanelSearch();
+  } else updateGoogleQuery(input.value,true);
 });
 
 input.addEventListener('keydown',e=>{
-  if(e.key==='Enter') runSearch();
+  if(e.key==='Enter' && !e.isComposing) {
+    e.preventDefault();
+    if(!panelFilterMode) submitSharedSearch();
+  }
 });
 
-$('#goai-search').onclick=runSearch;
+$('#goai-search').onclick=submitSharedSearch;
 
 $('#goai-clear').onclick=()=>{
-  state.q='';
   input.value='';
-  refreshPreview();
+  if(panelFilterMode) {
+    panelFilterText='';
+    panelSearch.value='';
+    applyPanelSearch();
+  } else updateGoogleQuery('');
   input.focus();
 };
 
 $('#goai-copy').onclick=async()=>{
+  if(panelFilterMode) setSharedSearchMode(false,true);
   if(!validateSearchDates()) return;
   const text=query();
   if(!text) return;
@@ -3243,9 +3279,11 @@ $('#goai-close').onclick=closePanel;
 $('#goai-min').onclick=closePanel;
 
 $('#goai-ui-apply').onclick=applySelectedUiLanguage;
-$('#goai-ui-language').onchange=()=>{
-  $('#goai-ui-apply').textContent='Uygula';
-};
+$$('#goai-ui-language').forEach(select=>{
+  const syncDisclosure=()=>{$('#goai-ui-disclosure').hidden=select.value==='tr';};
+  select.onchange=()=>{$('#goai-ui-apply').textContent='Uygula';syncDisclosure();};
+  syncDisclosure();
+});
 
 activeUiDictionary=loadUiPackage(state.uiLanguage);
 $('#goai-ui-language').value=state.uiLanguage;

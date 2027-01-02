@@ -40,7 +40,7 @@ AI hizmetlerini açık bağlantılarla açın.
 
 ## 06 · Çeviri
 
-Onayla çalışan isteğe bağlı çeviri.
+Açık kullanıcı işlemiyle çalışan isteğe bağlı çeviri.
 
 <a id="module-currency"></a>
 
@@ -78,4 +78,4 @@ Sekme oturumu kayıtları ve açık dışa aktarım.
 
 Açık uygulama ve hesap bağlantıları.
 
-Dış işlemler ve onay gizlilik politikasında açıklanır.
+Dış işlemler ve izinler gizlilik politikasında açıklanır.

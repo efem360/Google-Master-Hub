@@ -40,7 +40,7 @@ Open AI services with explicit links.
 
 ## 06 · Translation
 
-Optional, user-confirmed translation.
+Optional translation initiated explicitly by the user.
 
 <a id="module-currency"></a>
 

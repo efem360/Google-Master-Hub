@@ -64,7 +64,8 @@ try:
     wait.until(lambda _:el('#goai-panel').is_displayed())
     check('existing panel opens',el('#goai-panel').is_displayed())
     check('original background preserved',el('#goai-panel').value_of_css_property('background-color') in ('rgb(16, 22, 38)','rgba(16, 22, 38, 1)'))
-    el('#goai-query').send_keys('controlled fixture')
+    check('one shared search input',len(driver.find_elements(By.ID,'goai-query'))==1 and not driver.find_elements(By.ID,'goai-panel-search'))
+    el('#goai-search-mode').click();el('#goai-query').send_keys('controlled fixture')
     el('#goai-content details summary').click()
     el('[data-op="intitle:"]').click()
     check('operator preview',len(driver.find_elements(By.CSS_SELECTOR,'[data-remove-token="operator:intitle:"]'))==1)
@@ -75,14 +76,8 @@ try:
     el('[data-tab="translate"]').click()
     el('#goai-content details summary').click();el('#goai-translate-text').send_keys('controlled text')
     el('#goai-translate').click()
-    # Firefox headless may dismiss/suppress content-script prompts before WebDriver exposes one.
-    # Record the actual outcome explicitly; never pretend an unobserved dialog was shown.
-    try:
-        prompt=WebDriverWait(driver,4).until(EC.alert_is_present());prompt.dismiss()
-        result['consent_dialog']='observed_and_dismissed'
-    except Exception:
-        result['consent_dialog']='not_exposed_by_headless_webdriver; permission remains denied'
-    check('optional translation blocked without permission and confirmation',not optional_requests and 'Çeviri burada görüntülenecek' in el('#goai-translation-result').text)
+    wait.until(lambda _: 'Çeviri alınamadı' in el('#goai-translation-status').text)
+    check('optional translation denied without permission; no background network',not optional_requests and 'empty' in el('#goai-translation-result').get_attribute('class'))
     check('Google-origin storage untouched',driver.execute_script("return !localStorage.getItem('goai_ui_language')&&!sessionStorage.getItem('goai_mini_v3')"))
     driver.refresh();wait.until(lambda d:len(d.find_elements(By.ID,'goai-launch'))==1);el('#goai-launch').click()
     check('native tab session restore',el('#goai-query').get_attribute('value')=='controlled fixture')
