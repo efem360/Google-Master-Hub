@@ -123,6 +123,13 @@ replace("""    if(src?.rows&&fromRate!==null&&toRate!==null&&toRate) {
     const converted=amount*unitRate;
     if(src?.rows&&Number.isFinite(unitRate)&&unitRate>0&&Number.isFinite(converted)&&converted>0) {""")
 replace("      'Çeviri doğrudan panel içinde yapılır.',","      'Çeviri doğrudan panel içinde yapılır.',\n      'Dönüşüm sonucu hesaplanamadı.',")
+# Missing providers must not silently substitute a different rate source.
+replace("          if(!data.sources[state.currencySource]&&state.currencySource!=='google')\n            state.currencySource='serbest';\n","")
+replace("  const fillCurrencySelects=()=>{\n    const codes=currencyOptions();",'''  const fillCurrencySelects=()=>{
+    if(currencyFeed && state.currencySource!=='google' && !currencySource()?.rows) return;
+    const codes=currencyOptions();''')
+replace("      currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';\n      return;","      currencyResult.textContent='Seçilen kaynak için veri bulunamadı.';\n      currencyStatus.textContent='Kur kaynağı mevcut değil';\n      return;")
+replace("      'Çeviri doğrudan panel içinde yapılır.',","      'Çeviri doğrudan panel içinde yapılır.',\n      'Seçilen kaynak için veri bulunamadı.','Kur kaynağı mevcut değil',")
 s='// SPDX-License-Identifier: GPL-3.0-only\n// Copyright 2026 Kemal Kalender (efem360). Native adapter of source 4.2.0.\n// Original project creator: Gülşen Kalender (gulsenkalender); continued development: Kemal Kalender (efem360).\n// Contribution rights preserved; see AUTHORS.md. Archived original header unchanged.\n'+s
 (P/'src/panel.js').write_text(s)
 (P/'src/panel.css').write_text(css)
