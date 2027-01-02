@@ -50,7 +50,7 @@ for browser in ('chrome','firefox'):
     shutil.copytree(P/'icons',dist/'icons',dirs_exist_ok=True)
     shutil.copytree(P/'_locales',dist/'_locales',dirs_exist_ok=True)
     if browser=='firefox': shutil.copytree(P/'_locales-firefox',dist/'_locales',dirs_exist_ok=True)
-    for name in ('LICENSE','AUTHORS.md','PRIVACY.md'):
+    for name in ('LICENSE','AUTHORS.md','PRIVACY.md','THIRD-PARTY-NOTICES.md'):
         shutil.copy2(P/name,dist/name)
     manifest=json.loads((P/f'manifest.{browser}.json').read_text())
     assert manifest['version']==version, 'Manifest/package version mismatch'
